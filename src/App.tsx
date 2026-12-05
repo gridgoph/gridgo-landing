@@ -13,7 +13,10 @@ import { FooterLegalLinks } from './legal/FooterLegalLinks';
 import { openCookieSettings } from './consent/cookieChoice';
 import { EARLY_ACCESS_NOTE, SHOP_EARLY_ACCESS_PATH } from './earlyAccess/logic';
 import { AppleMark, GooglePlayMark } from './components/BrandMarks';
-import { HeroPhone, PhoneFrame, ScreenImage } from './components/AppPhone';
+import { HeroPhone, StillPhone } from './components/AppPhone';
+import { prepareTheme } from './components/captures';
+import { heroMoving } from './components/heroMotion';
+import { usePageVisible } from './utils/usePageVisible';
 import { APP_SCREENS } from './components/appScreens';
 
 const NAV_LINKS = [
@@ -103,10 +106,12 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
 
           {/* Dark Mode Toggle */}
           <button
+            type="button"
             onClick={toggleDarkMode}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             className={`p-2 rounded-full relative border transition duration-500 ${isScrolled ? 'bg-white/80 dark:bg-black/60 backdrop-blur-md border-black/10 dark:border-white/10' : 'bg-transparent border-transparent backdrop-blur-none'}`}
           >
-            {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+            {isDarkMode ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
           </button>
           {/* Mobile Hamburger Button */}
           <button
@@ -147,21 +152,44 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
   );
 }
 
-function HeroSection({ isDarkMode, revealed }: { isDarkMode?: boolean, revealed: boolean }) {
+function HeroSection({ isDarkMode, revealed, arrived }: { isDarkMode?: boolean, revealed: boolean, arrived: boolean }) {
   const reduceMotion = useReducedMotion();
+  // The hero's ongoing motion: the phone's tour, the wordmark's copies, the
+  // animated map and the arrow. Until the visitor chooses, it plays unless
+  // they asked for reduced motion; the pause button by the phone stops all of it.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const playing = choice ?? !reduceMotion;
+  // Nothing loops where nobody can see it: off screen and in a hidden tab the map and the arrow stop too.
+  const section = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(true);
+  const pageVisible = usePageVisible();
+  useEffect(() => {
+    const node = section.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const moving = heroMoving({ playing, inView, pageVisible });
   return (
-    <section id="hero" className="relative z-10 flex min-h-[100svh] flex-col items-center bg-map bg-cover bg-center" style={{ backgroundImage: `url(${isDarkMode ? "/Dark_route_animation.gif" : "/Light-lights-route-animation.gif"})` }}>
+    // The section's own background is a still frame of the map. The animation
+    // goes over it only while the hero is moving, so it is never fetched
+    // under reduced motion and stops with the pause button, off screen and in a hidden tab.
+    <section ref={section} id="hero" className="relative z-10 overflow-hidden bg-map bg-cover bg-center" style={{ backgroundImage: `url(${isDarkMode ? "/hero-map-dark.webp" : "/hero-map-light.webp"})` }}>
+      {moving && (
+        <div aria-hidden="true" className="absolute inset-0 z-0 bg-map bg-cover bg-center pointer-events-none" style={{ backgroundImage: `url(${isDarkMode ? "/Dark_route_animation.gif" : "/Light-lights-route-animation.gif"})` }} />
+      )}
       <div className="absolute inset-0 bg-white/60 dark:bg-black/40 backdrop-blur-sm dark:backdrop-blur-[3px] z-0 pointer-events-none" />
 
-      {/* Copy sits in the open area above the phone and stays centered as the viewport changes */}
-      <div className="relative z-10 flex min-h-[100svh] w-full flex-col items-center px-5 pt-20 text-center sm:px-6 md:pt-24">
-        <div className="flex w-full max-w-3xl flex-1 flex-col items-center justify-center pb-[22vh] sm:pb-[20vh] md:pb-[24vh]">
+      {/* One centred column on small screens; from lg the copy sits beside the phone, which fits the first screen whole. */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-col items-center px-5 pb-14 pt-20 sm:px-6 md:pb-20 md:pt-24 lg:min-h-[100svh] lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:px-10 lg:pb-10 xl:gap-16">
+        <div className="flex w-full max-w-3xl flex-col items-center text-center lg:min-w-0 lg:max-w-[38rem] lg:flex-1 lg:items-start lg:text-left">
           {/* Logo and Tagline */}
           <motion.div
             initial={false}
             animate={revealed ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 20, filter: 'blur(10px)' }}
             transition={{ duration: 0 }}
-            className="mb-1 flex w-full flex-col items-center"
+            className="mb-1 flex w-full flex-col items-center lg:mb-4 lg:items-start"
           >
             {/* 3x3 Grid Logo */}
             <div className="mb-1 grid grid-cols-3 gap-1.5">
@@ -186,15 +214,15 @@ function HeroSection({ isDarkMode, revealed }: { isDarkMode?: boolean, revealed:
             initial={false}
             animate={revealed ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 20, filter: 'blur(10px)' }}
             transition={{ duration: 0 }}
-            className="relative z-20 flex w-full max-w-3xl flex-col items-center"
+            className="relative z-20 flex w-full max-w-3xl flex-col items-center lg:items-start"
           >
-            <h1 className="mb-3 w-full text-balance text-[2.35rem] font-bold leading-[1.08] tracking-tight text-[var(--color-primary)] sm:text-5xl md:text-6xl lg:text-7xl">
+            <h1 className="mb-3 w-full text-balance text-[2.35rem] font-bold leading-[1.08] tracking-tight text-[var(--color-primary)] sm:text-5xl md:text-6xl lg:mb-4 lg:text-[3.25rem] xl:text-6xl">
               Design. Tap. <span className="whitespace-nowrap">Print<span data-print-dot className="print-stop">.</span></span>
             </h1>
-            <p className="mx-auto mb-2 w-full max-w-2xl text-base font-medium leading-relaxed text-gray-700 dark:text-gray-300 sm:text-lg md:text-xl">
+            <p className="mx-auto mb-2 w-full max-w-2xl text-base font-medium leading-relaxed text-gray-700 dark:text-gray-300 sm:text-lg md:text-xl lg:mx-0 lg:text-lg xl:text-xl">
               Send your files from the app straight to our printers. We'll handle the printing and deliver it to your door so you don't have to leave your seat.
             </p>
-            <div className="mt-5 mb-2 flex w-full max-w-md flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+            <div className="mt-5 mb-2 flex w-full max-w-md flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
               <Link
                 to="/download#early-access"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--color-primary)] px-7 py-3.5 text-[15px] font-bold text-black shadow-[0_0_20px_rgba(255,222,88,0.35)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
@@ -213,7 +241,7 @@ function HeroSection({ isDarkMode, revealed }: { isDarkMode?: boolean, revealed:
             {/* Print shops have their own app and their own test: this is their way in. */}
             <Link
               to={SHOP_EARLY_ACCESS_PATH}
-              className="group mb-6 flex w-full max-w-md sm:max-w-lg items-center gap-3 rounded-full border border-[var(--color-primary)]/60 bg-white/70 py-2 pl-2 pr-5 text-left backdrop-blur-md transition hover:border-[var(--color-primary)] dark:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+              className="group flex w-full max-w-md sm:max-w-lg items-center gap-3 rounded-full border border-[var(--color-primary)]/60 bg-white/70 py-2 pl-2 pr-5 text-left backdrop-blur-md transition hover:border-[var(--color-primary)] dark:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-black">
                 <Store size={20} aria-hidden="true" />
@@ -224,31 +252,27 @@ function HeroSection({ isDarkMode, revealed }: { isDarkMode?: boolean, revealed:
               </span>
               <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-[var(--color-primary-text)] transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </Link>
+            {/* On small screens the phone rising under the copy is the cue to scroll, so the arrow is for lg up. */}
             {revealed && (
               <motion.a
                 href="#features"
                 aria-label="Scroll to Features"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-primary)]/50 bg-white/70 text-[var(--color-primary)] backdrop-blur-md dark:bg-black/50"
+                className="mt-6 hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--color-primary)]/50 bg-white/70 text-[var(--color-primary)] backdrop-blur-md dark:bg-black/50 lg:flex"
                 initial={{ opacity: 0 }}
-                animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, 6, 0] }}
-                transition={{ opacity: { duration: 0.4 }, y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: 0.6 } }}
+                animate={moving ? { opacity: 1, y: [0, 6, 0] } : { opacity: 1, y: 0 }}
+                transition={moving ? { opacity: { duration: 0.4 }, y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: 0.6 } } : { duration: 0.2 }}
               >
                 <ChevronDown size={18} />
               </motion.a>
             )}
           </motion.div>
         </div>
-      </div>
 
-      {/* The real client app, stepping through the headline: Design. Tap. Print. */}
-      <motion.div
-        initial={false}
-        animate={revealed ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 80, filter: 'blur(10px)' }}
-        transition={{ duration: 0 }}
-        className="relative z-10 -mt-[17vh] flex w-full justify-center px-5 pb-16 sm:-mt-[18vh] md:pb-20 lg:-mt-[21vh]"
-      >
-        <HeroPhone revealed={revealed} />
-      </motion.div>
+        {/* The real client app in front of the GRIDGO wordmark, stepping through the headline: Design. Tap. Print. */}
+        <div className="mt-7 flex w-full justify-center lg:mt-0 lg:w-auto lg:shrink-0">
+          <HeroPhone revealed={revealed} arrived={arrived} dark={Boolean(isDarkMode)} playing={playing} onPlayingChange={setChoice} />
+        </div>
+      </div>
     </section>
   );
 }
@@ -483,24 +507,34 @@ function AboutSection({ isDarkMode }: { isDarkMode?: boolean }) {
   return (
     <section id="about" className="min-h-screen bg-map py-32 relative z-10 flex flex-col justify-center overflow-hidden" style={{ backgroundImage: `url(${isDarkMode ? "/GRIDGO_BG.png" : "/GRIDGO_BG_WHITE.png"})` }}>
       <div className="absolute inset-0 bg-white/60 backdrop-blur-sm z-0 pointer-events-none dark:hidden" />
-      <div className="max-w-[1100px] mx-auto px-8 w-full relative z-10">
+      <div className="max-w-[1280px] mx-auto px-8 w-full relative z-10">
         <h2 className="font-heading text-4xl md:text-[42px] font-bold text-center mb-24 tracking-tight">About Us</h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-[4.5fr_7.5fr] gap-10 md:gap-16 items-stretch">
+        {/*
+          From xl the photo and the text sit side by side and the photo is as
+          tall as the text: its top edge level with the top of the first "the",
+          its bottom edge with the last line of the goal. The two ends of the
+          text are trimmed to their ink (text-box) so that is true of the
+          letters, not of the empty leading around them. The column widths
+          give the photo close to its own 3:2 at that height, so object-cover
+          crops next to nothing. Narrower than xl the text would be much
+          taller than the photo is wide, so the photo sits above it instead.
+        */}
+        <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] xl:items-stretch xl:gap-12">
           <motion.div
             initial={{ opacity: 0, x: -50, filter: 'blur(20px)' }}
             whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
             transition={{ duration: 1, ease: 'easeOut' }}
             viewport={{ once: true, margin: '-100px' }}
-            className="w-full flex justify-center items-center h-full"
+            className="relative mx-auto w-full max-w-[640px] xl:mx-0 xl:max-w-none"
           >
-            <img src="/founders-team-portrait.jpg" alt="GRIDGO founders" className="w-full h-auto object-cover aspect-[3/2]" />
+            <img src="/founders-team-portrait.jpg" alt="GRIDGO founders" width={1536} height={1024} className="block aspect-[3/2] h-auto w-full object-cover xl:absolute xl:inset-0 xl:aspect-auto xl:h-full" />
           </motion.div>
 
-          <div className="flex flex-col justify-between h-full py-1">
+          <div className="mx-auto flex w-full max-w-[640px] flex-col gap-8 xl:mx-0 xl:max-w-none xl:gap-7">
             <motion.div initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }} viewport={{ once: true, margin: '-50px' }} transition={{ duration: 0.8, ease: 'easeOut' }}>
               <div className="mb-2 leading-tight">
-                <span className="font-heading text-[16px] md:text-[18px] font-normal text-black dark:text-white block">the</span>
+                <span className="font-heading text-[16px] md:text-[18px] font-normal text-black dark:text-white block xl:[text-box:trim-start_cap_alphabetic]">the</span>
                 <span className="font-heading text-[24px] md:text-[28px] font-bold text-black dark:text-white block tracking-tight">vision.</span>
               </div>
               <p className="text-gray-700 dark:text-gray-300 text-[13px] md:text-[14px] font-light leading-relaxed">"To be the essential <span className="text-[var(--color-primary)] font-bold">digital printing partner in the global market</span>, making the transition from digital design to physical reality effortless and stress-free for every user."</p>
@@ -519,7 +553,7 @@ function AboutSection({ isDarkMode }: { isDarkMode?: boolean }) {
                 <span className="font-heading text-[16px] md:text-[18px] font-normal text-black dark:text-white block">the</span>
                 <span className="font-heading text-[24px] md:text-[28px] font-bold text-black dark:text-white block tracking-tight">goal.</span>
               </div>
-              <p className="text-gray-700 dark:text-gray-300 text-[13px] md:text-[14px] font-light leading-relaxed">"To become and lead the digital printing industry within the Philippine market in the span of <span className="text-[var(--color-primary)] font-bold">three to five years</span>."</p>
+              <p className="text-gray-700 dark:text-gray-300 text-[13px] md:text-[14px] font-light leading-relaxed xl:[text-box:trim-end_cap_alphabetic]">"To become and lead the digital printing industry within the Philippine market in the span of <span className="text-[var(--color-primary)] font-bold">three to five years</span>."</p>
             </motion.div>
           </div>
         </div>
@@ -597,7 +631,7 @@ function TeamSection({ isDarkMode }: { isDarkMode?: boolean }) {
   );
 }
 
-function BetaSection() {
+function BetaSection({ isDarkMode }: { isDarkMode?: boolean }) {
   const { communityUrl, dashboardUrl } = landingLinks();
 
   return (
@@ -608,9 +642,7 @@ function BetaSection() {
       <div className="max-w-4xl mx-auto w-full flex items-center justify-end md:justify-between relative z-20">
         {/* The same app, at the end of the journey: tracking the order to the door. */}
         <div className="hidden md:flex md:w-1/2 justify-center">
-          <PhoneFrame className="w-[min(26vw,280px)]">
-            <ScreenImage screen={APP_SCREENS.track} />
-          </PhoneFrame>
+          <StillPhone screen={APP_SCREENS.track} dark={Boolean(isDarkMode)} className="w-[min(26vw,280px)]" />
         </div>
 
         {/* Content */}
@@ -791,7 +823,8 @@ function App() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
   const [navReady, setNavReady] = useState(false);
-  const { isDarkMode, toggleDarkMode } = useTheme();
+  // The page changes theme once its phones have the other theme's screen ready, so they change together.
+  const { isDarkMode, toggleDarkMode } = useTheme(prepareTheme);
   const skipOpener = useRef<(() => void) | null>(null);
   const showHero = useCallback(() => setHeroReady(true), []);
   const showNav = useCallback(() => setNavReady(true), []);
@@ -808,7 +841,9 @@ function App() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 500);
+      // Only once the hero is mostly gone: over it, on a phone, the button would sit on the app screen.
+      const hero = document.getElementById('hero');
+      setShowScrollTop(hero ? hero.getBoundingClientRect().bottom < window.innerHeight * 0.5 : window.scrollY > 500);
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
@@ -821,7 +856,7 @@ function App() {
       {/* Scrollable Content */}
       <div className="relative w-full">
         <OpenerStage onHero={showHero} onNav={showNav} onSkipReady={bindSkip}>
-          <HeroSection isDarkMode={isDarkMode} revealed={heroReady} />
+          <HeroSection isDarkMode={isDarkMode} revealed={heroReady} arrived={navReady} />
         </OpenerStage>
         <FeaturesSection />
         <HowItWorksSection />
@@ -829,7 +864,7 @@ function App() {
         <SupportSection isDarkMode={isDarkMode} />
         <AboutSection isDarkMode={isDarkMode} />
         <TeamSection isDarkMode={isDarkMode} />
-        <BetaSection />
+        <BetaSection isDarkMode={isDarkMode} />
         <FooterSection />
       </div>
 
