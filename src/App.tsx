@@ -1,5 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useState, useRef } from 'react';
-import type { ComponentType, ForwardRefExoticComponent, HTMLAttributes, MouseEvent, RefAttributes } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import type { ForwardRefExoticComponent, HTMLAttributes, MouseEvent, RefAttributes } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { EcosystemSection } from './components/EcosystemSection';
 import { HowItWorksVideos } from './components/HowItWorksVideos';
@@ -13,17 +13,8 @@ import { FooterLegalLinks } from './legal/FooterLegalLinks';
 import { openCookieSettings } from './consent/cookieChoice';
 import { EARLY_ACCESS_NOTE, SHOP_EARLY_ACCESS_PATH } from './earlyAccess/logic';
 import { AppleMark, GooglePlayMark } from './components/BrandMarks';
-
-/**
- * three.js is most of the landing bundle and the scene is decorative, so it is
- * its own chunk: the opener and the hero no longer wait for it. A chunk that
- * fails to load renders nothing, the same as the scene's own error boundary.
- */
-const PhoneScene = lazy<ComponentType<{ isDarkMode?: boolean }>>(() =>
-  import('./components/PhoneScene')
-    .then((m) => ({ default: m.PhoneScene }))
-    .catch(() => ({ default: () => null })),
-);
+import { HeroPhone, PhoneFrame, ScreenImage } from './components/AppPhone';
+import { APP_SCREENS } from './components/appScreens';
 
 const NAV_LINKS = [
   { href: '#features', id: 'features', label: 'Features' },
@@ -249,26 +240,14 @@ function HeroSection({ isDarkMode, revealed }: { isDarkMode?: boolean, revealed:
         </div>
       </div>
 
-      {/* Phone Mockup at bottom */}
+      {/* The real client app, stepping through the headline: Design. Tap. Print. */}
       <motion.div
         initial={false}
         animate={revealed ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 80, filter: 'blur(10px)' }}
         transition={{ duration: 0 }}
-        className="relative z-10 -mt-28 flex w-full justify-center md:-mt-32"
+        className="relative z-10 -mt-[17vh] flex w-full justify-center px-5 pb-16 sm:-mt-[18vh] md:pb-20 lg:-mt-[21vh]"
       >
-        <div className="relative w-[min(62vw,540px)] overflow-hidden md:w-[min(34vw,540px)]" style={{ aspectRatio: '1113 / 1347' }}>
-            <img
-              src="/GIRDGO_PHONE.png"
-              alt="GRIDGO App"
-              className="pointer-events-none absolute max-w-none drop-shadow-[0_0_40px_rgba(255,222,88,0.15)]"
-              style={{
-                height: '105.5%',
-                width: 'auto',
-                left: '-34.8%',
-                top: '-5.3%',
-              }}
-            />
-          </div>
+        <HeroPhone revealed={revealed} />
       </motion.div>
     </section>
   );
@@ -513,9 +492,9 @@ function AboutSection({ isDarkMode }: { isDarkMode?: boolean }) {
             whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
             transition={{ duration: 1, ease: 'easeOut' }}
             viewport={{ once: true, margin: '-100px' }}
-            className="w-full flex justify-center h-full"
+            className="w-full flex justify-center items-center h-full"
           >
-            <img src="/office.png" alt="GRIDGO Office" className="w-full h-full object-cover aspect-[4/5]" />
+            <img src="/founders-team-portrait.jpg" alt="GRIDGO founders" className="w-full h-auto object-cover aspect-[3/2]" />
           </motion.div>
 
           <div className="flex flex-col justify-between h-full py-1">
@@ -568,7 +547,7 @@ function TeamMember({ image, role, name, quote, delay = 0, reverse = false }: Te
       className={`flex flex-col ${reverse ? 'md:flex-row-reverse' : 'md:flex-row'} items-center gap-12 max-w-5xl mx-auto mb-32`}
     >
       <div className="w-full md:w-1/2 flex justify-center">
-        <img src={image} alt={name} className="w-64 h-64 object-cover rounded-full" />
+        <img src={image} alt={name} className="w-64 h-64 object-cover object-[center_18%] rounded-full" />
       </div>
       <div className={`w-full md:w-1/2 ${reverse ? 'text-right' : 'text-left'}`}>
         <p className="text-[var(--color-primary)] font-semibold mb-1">Meet the {role}</p>
@@ -588,26 +567,26 @@ function TeamSection({ isDarkMode }: { isDarkMode?: boolean }) {
       <div className="absolute inset-0 bg-white/60 backdrop-blur-sm z-0 pointer-events-none dark:hidden" />
       <div className="px-8 relative z-10">
         <TeamMember
-          image="/JR.png"
+          image="/JR.jpg"
           role="founder"
           name="John Royce Frivaldo"
           quote="The future isn't about AI replacing our hands, but about humans using it as a catapult to reach new heights."
         />
         <TeamMember
-          image="/Mark.png"
+          image="/Mark.jpg"
           role="Developer"
           name="Mark David Prado"
           quote='"Roses are red, violets are blue. My code might have bugs, but my love for you is true."'
           reverse={true}
         />
         <TeamMember
-          image="/Ven.png"
+          image="/Ven.jpg"
           role="Developer"
           name="Rovenado Nesta Villotes"
           quote="People are not driven by past causes but move toward goals that they themselves set."
         />
         <TeamMember
-          image="/Justin.png.png"
+          image="/Justin.jpg"
           role="Marketing Lead"
           name="Justin Vince Oroña"
           quote="Where my tendons have been torn, my psyche has been mended. This was a worthy trade"
@@ -626,7 +605,13 @@ function BetaSection() {
       {/* Background Glow */}
       <div className="absolute left-[10%] bottom-[10%] w-[600px] h-[600px] bg-[#FFDE58]/5 rounded-full blur-[100px] pointer-events-none"></div>
 
-      <div className="max-w-4xl mx-auto w-full flex justify-end relative z-20">
+      <div className="max-w-4xl mx-auto w-full flex items-center justify-end md:justify-between relative z-20">
+        {/* The same app, at the end of the journey: tracking the order to the door. */}
+        <div className="hidden md:flex md:w-1/2 justify-center">
+          <PhoneFrame className="w-[min(26vw,280px)]">
+            <ScreenImage screen={APP_SCREENS.track} />
+          </PhoneFrame>
+        </div>
 
         {/* Content */}
         <motion.div
@@ -832,20 +817,6 @@ function App() {
   return (
     <div className="w-full relative custom-scrollbar bg-white dark:bg-black text-black dark:text-white">
       <Navbar isDarkMode={isDarkMode} toggleDarkMode={toggleDarkMode} revealed={navReady} onLogo={(event) => { if (skipToHero()) event.preventDefault(); }} />
-
-      {/* The 3D Parallax Canvas stays fixed in the background but is now hidden in the hero section */}
-      {/*
-        The 3D layer needs its own Suspense boundary. Its GLB and drei's
-        environment map suspend while they load, and without a boundary here
-        that suspension reaches the router's boundary and unmounts the entire
-        page — navbar included. On remount the navbar's entrance animation
-        never re-ran, leaving it parked off-screen at opacity 0 for the rest of
-        the visit. Falling back to null lets the page render immediately and
-        the scene appear when it is ready.
-      */}
-      <Suspense fallback={null}>
-        <PhoneScene isDarkMode={isDarkMode} />
-      </Suspense>
 
       {/* Scrollable Content */}
       <div className="relative w-full">

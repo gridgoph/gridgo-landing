@@ -254,3 +254,19 @@ body {
     animation-name: cookie-fade;
   }
 }
+
+/* The hero phone's step bar fills over one screen's time; its end advances the tour (src/components/AppPhone.tsx). */
+@keyframes hero-step-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-step-fill {
+  animation-name: hero-step-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}

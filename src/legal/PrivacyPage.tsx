@@ -329,7 +329,7 @@ const sections: LegalSection[] = [
             <p>The apps check GitHub for updates, and load map and text-reading code from unpkg and jsDelivr. These see your IP address, like any website you visit, but no account details.</p>
           </Fact>
           <Fact label="This website">
-            <p>Loads fonts from Google Fonts and parts of its 3D scene from jsDelivr and raw.githack.com. The How it Works videos are on YouTube: their thumbnails load from YouTube’s servers, and the video itself only when you press play.</p>
+            <p>Loads fonts from Google Fonts. The How it Works videos are on YouTube: their thumbnails load from YouTube’s servers, and the video itself only when you press play.</p>
           </Fact>
         </Facts>
         <p>
