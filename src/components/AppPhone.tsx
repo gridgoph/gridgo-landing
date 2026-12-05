@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { Pause, Play } from 'lucide-react';
-import { APP_SCREENS, type AppScreen } from './appScreens';
+import { APP_SCREENS, screenAlt, screenSrc, type AppScreen } from './appScreens';
+import { WORDMARK } from './wordmarkPaths';
 
 /**
  * The GRIDGO client app on a phone, drawn in CSS around real screen captures
  * (./appScreens). The frame adds the 54 pt status bar above each 390 x 790 pt
  * capture, so the screen is the 390 x 844 pt of a current iPhone. Lengths are
  * in `cqw`, so the device keeps its proportions at any width.
+ *
+ * The screen follows the page's theme: the app's dark captures on the dark
+ * page, its light ones on the light page (useScreenTheme).
  */
 
 // Device geometry, in cqw of the phone's outer width. The screen is 93.6% of
@@ -20,11 +24,44 @@ const SCREEN_RADIUS = 13.2;
 /** Inside the screen, cqw are of the screen itself: 1 pt of 390. */
 const pt = (n: number) => `${(n * 100) / 390}cqw`;
 
-function StatusBar() {
+/** The app's own header and page colours, which the status bar and the empty screen take. */
+const APP_HEADER = { light: '#ffffff', dark: '#141414' };
+const APP_PAGE = { light: '#f8f8f8', dark: '#000000' };
+
+/**
+ * The theme the screen shows. It follows the page's, but changes only once
+ * the other theme's capture has loaded, so a toggle swaps one finished screen
+ * for another and never passes through an empty one.
+ */
+function useScreenTheme(dark: boolean, screen: AppScreen) {
+  const [shown, setShown] = useState(dark);
+  useEffect(() => {
+    if (shown === dark) return;
+    let live = true;
+    const swap = () => {
+      if (live) setShown(dark);
+    };
+    const next = new Image();
+    next.onload = swap;
+    // A capture that cannot load still must not leave the phone in the old theme.
+    next.onerror = swap;
+    next.src = screenSrc(screen, dark);
+    return () => {
+      live = false;
+    };
+  }, [dark, shown, screen]);
+  return shown;
+}
+
+function StatusBar({ dark }: { dark: boolean }) {
   // iOS draws the time in the left ear and the indicators in the right one,
   // both on the Dynamic Island's midline.
   return (
-    <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 flex bg-white text-black" style={{ height: pt(54) }}>
+    <div
+      aria-hidden="true"
+      className="absolute inset-x-0 top-0 z-10 flex"
+      style={{ height: pt(54), background: dark ? APP_HEADER.dark : APP_HEADER.light, color: dark ? '#fff' : '#000' }}
+    >
       <div className="flex flex-1 items-center justify-center" style={{ paddingTop: pt(4) }}>
         <span className="font-semibold" style={{ fontSize: pt(17), letterSpacing: '-0.01em', fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif' }}>9:41</span>
       </div>
@@ -54,9 +91,10 @@ function StatusBar() {
 /**
  * A modern, flat-edged phone: titanium-coloured rim, even black bezel, a
  * Dynamic Island and the side buttons. `children` fill the app area under the
- * status bar.
+ * status bar. `dark` is the theme of the screen inside; the frame's own rim
+ * and shadow follow the page.
  */
-export function PhoneFrame({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function PhoneFrame({ children, dark = false, className = '' }: { children: ReactNode; dark?: boolean; className?: string }) {
   const button = 'absolute rounded-[1cqw] bg-gradient-to-b from-[#6b6b70] via-[#3a3a3e] to-[#5a5a5f]';
   return (
     <div className={`relative [container-type:inline-size] ${className}`}>
@@ -72,17 +110,17 @@ export function PhoneFrame({ children, className = '' }: { children: ReactNode; 
       >
         <div className="bg-black" style={{ borderRadius: `${SCREEN_RADIUS + BEZEL}cqw`, padding: `${BEZEL}cqw` }}>
           <div
-            className="relative overflow-hidden bg-white [container-type:inline-size]"
-            style={{ borderRadius: `${SCREEN_RADIUS}cqw`, aspectRatio: '390 / 844' }}
+            className="relative overflow-hidden [container-type:inline-size]"
+            style={{ borderRadius: `${SCREEN_RADIUS}cqw`, aspectRatio: '390 / 844', background: dark ? APP_HEADER.dark : APP_HEADER.light }}
           >
-            <StatusBar />
+            <StatusBar dark={dark} />
             <span
               aria-hidden="true"
               className="absolute left-1/2 z-20 -translate-x-1/2 rounded-full bg-black"
               style={{ top: pt(11), width: pt(126), height: pt(37) }}
             />
             {/* The app's own page grey shows while a screen loads, or if it cannot. */}
-            <div className="absolute inset-x-0 bottom-0 bg-[#f8f8f8]" style={{ top: `${(54 / 844) * 100}%` }}>
+            <div className="absolute inset-x-0 bottom-0" style={{ top: `${(54 / 844) * 100}%`, background: dark ? APP_PAGE.dark : APP_PAGE.light }}>
               {children}
             </div>
           </div>
@@ -100,6 +138,7 @@ export function PhoneFrame({ children, className = '' }: { children: ReactNode; 
  */
 export function ScreenImage({
   screen,
+  dark = false,
   place = 'current',
   order = 0,
   eager = false,
@@ -107,6 +146,8 @@ export function ScreenImage({
   onLoad,
 }: {
   screen: AppScreen;
+  /** Which of the screen's two captures to show. */
+  dark?: boolean;
   place?: 'before' | 'current' | 'after';
   order?: number;
   eager?: boolean;
@@ -123,19 +164,63 @@ export function ScreenImage({
   const shift = place === 'before' ? '-translate-x-[30%] brightness-90 invisible' : place === 'after' ? 'translate-x-full invisible' : 'translate-x-0';
   return (
     <img
-      src={load ? screen.src : undefined}
-      alt={current ? screen.alt : ''}
+      src={load ? screenSrc(screen, dark) : undefined}
+      alt={current ? screenAlt(screen, dark) : ''}
       aria-hidden={current ? undefined : true}
       width={780}
       height={1580}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       draggable={false}
-      onLoad={onLoad}
+      onLoad={() => {
+        setFailed(false);
+        onLoad?.();
+      }}
       onError={() => setFailed(true)}
-      style={{ zIndex: order }}
-      className={`absolute inset-0 h-full w-full select-none bg-[#f8f8f8] object-cover object-top transition-[translate,filter,visibility] duration-500 ${failed ? 'hidden' : ''} ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${shift}`}
+      style={{ zIndex: order, background: dark ? APP_PAGE.dark : APP_PAGE.light }}
+      className={`absolute inset-0 h-full w-full select-none object-cover object-top transition-[translate,filter,visibility] duration-500 ${failed ? 'hidden' : ''} ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${shift}`}
     />
+  );
+}
+
+/**
+ * A phone holding one screen still, in the page's theme.
+ */
+export function StillPhone({ screen, dark, className = '' }: { screen: AppScreen; dark: boolean; className?: string }) {
+  const shown = useScreenTheme(dark, screen);
+  return (
+    <PhoneFrame dark={shown} className={className}>
+      <ScreenImage screen={screen} dark={shown} />
+    </PhoneFrame>
+  );
+}
+
+/** Copies of the wordmark in flight at once; each takes ECHO_MS to leave. */
+const ECHOES = 4;
+const ECHO_MS = 12000;
+
+/**
+ * GRIDGO, large, behind the top of the phone. The solid wordmark stays put
+ * and outlined copies keep leaving it, rising and shrinking into the distance
+ * the way sheets come off a press: the old hero's stack of receding layers,
+ * kept in motion. `live` holds the copies still while the hero is out of
+ * sight or has not arrived. Under reduced motion the copies are a still stack
+ * (index.css). Decorative: the hero's lockup already says the name.
+ */
+function HeroWordmark({ live }: { live: boolean }) {
+  return (
+    <div aria-hidden="true" data-live={live} className="hero-wordmark relative select-none text-black dark:text-white">
+      {Array.from({ length: ECHOES }, (_, i) => (
+        <svg key={i} viewBox={WORDMARK.viewBox} className="hero-wordmark-echo" style={{ animationDuration: `${ECHO_MS}ms`, animationDelay: `${(-ECHO_MS * i) / ECHOES}ms` }}>
+          <path d={WORDMARK.grid} stroke="currentColor" />
+          <path d={WORDMARK.go} stroke="var(--color-primary)" />
+        </svg>
+      ))}
+      <svg viewBox={WORDMARK.viewBox} className="relative">
+        <path d={WORDMARK.grid} fill="currentColor" />
+        <path d={WORDMARK.go} fill="var(--color-primary)" />
+      </svg>
+    </div>
   );
 }
 
@@ -150,6 +235,10 @@ const STEPS = [
 /** How much of the app screen must show before the tour may advance. */
 const IN_VIEW_RATIO = 0.5;
 
+/** The wordmark's retreat takes this share of a screen of scrolling. */
+const RETREAT_SCREENS = 0.75;
+const ENTRANCE = { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
+
 /**
  * The hero's phone: it steps through the headline, Design. Tap. Print., one
  * real screen each. It advances on its own only once the opener has revealed
@@ -158,8 +247,13 @@ const IN_VIEW_RATIO = 0.5;
  * it stops for good once the visitor picks a step or presses pause. The later
  * screens load only when the phone comes into view or a step is picked, so
  * the first view fetches one image.
+ *
+ * Motion, all transform and opacity: when the opener hands over (`arrived`)
+ * the phone rises into place in front of the wordmark; as the page scrolls
+ * the wordmark sinks behind the phone, shrinks and fades while the phone
+ * lifts a little. None of it runs under reduced motion.
  */
-export function HeroPhone({ revealed = true }: { revealed?: boolean }) {
+export function HeroPhone({ revealed = true, arrived = revealed, dark = false }: { revealed?: boolean; arrived?: boolean; dark?: boolean }) {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);
   // Until the visitor chooses, the tour plays unless they asked for reduced motion.
@@ -168,11 +262,14 @@ export function HeroPhone({ revealed = true }: { revealed?: boolean }) {
   // Without IntersectionObserver there is nothing to wait for: treat the phone as seen.
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
   const [wanted, setWanted] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [stageInView, setStageInView] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
   // No timer runs over a blank phone: the tour waits for the first screen.
   const [firstLoaded, setFirstLoaded] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const screenId = useId();
+  const shownDark = useScreenTheme(dark, STEPS[active].screen);
 
   // Watch the app screen itself, not the controls, and use how much of it shows.
   useEffect(() => {
@@ -190,20 +287,97 @@ export function HeroPhone({ revealed = true }: { revealed?: boolean }) {
     return () => observer.disconnect();
   }, []);
 
+  // The wordmark's copies rest whenever no part of the stage is on screen.
+  useEffect(() => {
+    const node = stage.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setStageInView(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const onVisibility = () => setTabVisible(document.visibilityState === 'visible');
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
+  // 0 at the top of the page, 1 once the hero has retreated; eased so it starts slowly.
+  // Counted from where the stage sits, so on a phone, where it starts below the first screen, it is whole when it arrives.
+  const stageTop = useRef(0);
+  useEffect(() => {
+    const measure = () => {
+      const node = stage.current;
+      if (node) stageTop.current = node.getBoundingClientRect().top + window.scrollY;
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [arrived]);
+  const { scrollY } = useScroll();
+  const retreat = useTransform(scrollY, (y) => {
+    if (reduceMotion || typeof window === 'undefined') return 0;
+    const screenHeight = window.innerHeight || 1;
+    const from = Math.max(0, stageTop.current - screenHeight * 0.45);
+    const t = Math.min(1, Math.max(0, (y - from) / (screenHeight * RETREAT_SCREENS)));
+    return t * t;
+  });
+  const wordY = useTransform(retreat, (t) => `${t * 45}%`);
+  const wordScale = useTransform(retreat, (t) => 1 - t * 0.15);
+  const wordOpacity = useTransform(retreat, (t) => 1 - t);
+  const phoneY = useTransform(retreat, (t) => t * -28);
+
   const advance = useCallback(() => setActive((i) => (i + 1) % STEPS.length), []);
   const running = revealed && firstLoaded && playing && inView && tabVisible;
 
   return (
-    <div className="relative flex w-full flex-col items-center lg:block lg:w-auto">
-      {/* Under the phone on small screens and beside it from lg, so the app itself rises into the first view. */}
-      <div
-        className="order-last mt-5 flex w-full max-w-[22rem] items-stretch gap-1 rounded-2xl border border-black/10 bg-white/70 p-1.5 backdrop-blur-md sm:max-w-md dark:border-white/10 dark:bg-black/50 lg:absolute lg:right-[calc(100%+3rem)] lg:top-[6%] lg:mt-0 lg:w-56 lg:flex-col lg:gap-2 lg:p-2"
+    <div ref={stage} className="hero-stage relative flex w-full flex-col items-center lg:w-auto lg:flex-row lg:gap-8">
+      <div className="hero-stage-phone relative">
+        <div className="hero-stage-wordmark pointer-events-none absolute bottom-full left-1/2">
+          <motion.div style={{ y: wordY, scale: wordScale, opacity: wordOpacity }} className="origin-bottom">
+            <motion.div
+              initial={false}
+              animate={arrived ? { opacity: 1, scale: 1 } : { opacity: 0, scale: reduceMotion ? 1 : 1.06 }}
+              transition={reduceMotion ? { duration: 0 } : ENTRANCE}
+              className="origin-bottom"
+            >
+              <HeroWordmark live={arrived && stageInView && tabVisible} />
+            </motion.div>
+          </motion.div>
+        </div>
+
+        <motion.div style={{ y: phoneY }} className="relative">
+          <motion.div
+            initial={false}
+            animate={arrived ? { opacity: 1, y: 0 } : { opacity: 0, y: reduceMotion ? 0 : 56 }}
+            transition={reduceMotion ? { duration: 0 } : { ...ENTRANCE, delay: 0.12 }}
+          >
+            <PhoneFrame dark={shownDark}>
+              <div ref={screen} id={screenId} className="absolute inset-0">
+                {STEPS.map((step, i) => (
+                  <ScreenImage
+                    key={step.word}
+                    screen={step.screen}
+                    dark={shownDark}
+                    order={i}
+                    place={i < active ? 'before' : i > active ? 'after' : 'current'}
+                    eager={i === 0}
+                    load={i === 0 || wanted}
+                    onLoad={i === 0 ? () => setFirstLoaded(true) : undefined}
+                  />
+                ))}
+              </div>
+            </PhoneFrame>
+          </motion.div>
+        </motion.div>
+      </div>
+
+      {/* The headline's three words, each a way to its screen: under the phone on small screens, beside it from lg. */}
+      <motion.div
+        initial={false}
+        animate={{ opacity: arrived ? 1 : 0 }}
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.6, delay: 0.45 }}
+        className="mt-6 flex w-full max-w-[22rem] items-stretch gap-2 sm:max-w-md lg:mt-0 lg:w-40 lg:flex-col lg:gap-5"
         role="group"
         aria-label="App tour"
       >
@@ -220,9 +394,9 @@ export function HeroPhone({ revealed = true }: { revealed?: boolean }) {
                 setChoice(false);
                 setWanted(true);
               }}
-              className={`group flex min-h-[44px] flex-1 flex-col items-start rounded-xl px-2 pb-2 pt-1.5 text-left transition-colors ${current ? 'bg-black/[0.06] dark:bg-white/10' : 'hover:bg-black/[0.03] dark:hover:bg-white/5'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]`}
+              className="group flex min-h-[44px] flex-1 flex-col items-start rounded-md pb-1 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] lg:flex-none"
             >
-              <span className="relative mb-2 block h-[3px] w-full overflow-hidden rounded-full bg-black/15 dark:bg-white/20">
+              <span className={`relative mb-2.5 block h-[3px] w-full overflow-hidden rounded-full transition-colors ${current ? 'bg-black/25 dark:bg-white/30' : 'bg-black/15 group-hover:bg-black/30 dark:bg-white/20 dark:group-hover:bg-white/40'}`}>
                 {current && (
                   <span
                     key={`${active}-${playing}`}
@@ -232,10 +406,10 @@ export function HeroPhone({ revealed = true }: { revealed?: boolean }) {
                   />
                 )}
               </span>
-              <span className={`text-[15px] font-bold leading-tight transition-colors ${current ? 'text-black dark:text-white' : 'text-gray-700 group-hover:text-black dark:text-gray-300 dark:group-hover:text-white'}`}>
+              <span className={`text-[15px] font-bold leading-tight transition-colors lg:text-lg ${current ? 'text-black dark:text-white' : 'text-gray-600 group-hover:text-black dark:text-gray-400 dark:group-hover:text-white'}`}>
                 {step.word}
               </span>
-              <span className={`text-[12px] leading-snug ${current ? 'text-gray-800 dark:text-gray-200' : 'text-gray-600 dark:text-gray-400'}`}>
+              <span className={`mt-0.5 text-[12px] leading-snug transition-colors lg:text-[13px] ${current ? 'text-gray-800 dark:text-gray-200' : 'text-gray-600 dark:text-gray-400'}`}>
                 {step.caption}
               </span>
             </button>
@@ -245,27 +419,11 @@ export function HeroPhone({ revealed = true }: { revealed?: boolean }) {
           type="button"
           onClick={() => setChoice(!playing)}
           aria-label={playing ? 'Pause the app tour' : 'Play the app tour'}
-          className="flex size-11 shrink-0 items-center justify-center self-center rounded-full lg:self-start text-gray-700 transition-colors hover:text-[var(--color-primary)] dark:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+          className="-mr-2 flex size-11 shrink-0 items-center justify-center self-center rounded-full text-gray-700 transition-colors hover:text-[var(--color-primary)] dark:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] lg:-ml-3.5 lg:mr-0 lg:self-start"
         >
           {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
         </button>
-      </div>
-
-      <PhoneFrame className="w-[min(68vw,264px)] sm:w-[280px] lg:w-[300px]">
-        <div ref={screen} id={screenId} className="absolute inset-0">
-          {STEPS.map((step, i) => (
-            <ScreenImage
-              key={step.word}
-              screen={step.screen}
-              order={i}
-              place={i < active ? 'before' : i > active ? 'after' : 'current'}
-              eager={i === 0}
-              load={i === 0 || wanted}
-              onLoad={i === 0 ? () => setFirstLoaded(true) : undefined}
-            />
-          ))}
-        </div>
-      </PhoneFrame>
+      </motion.div>
     </div>
   );
 }

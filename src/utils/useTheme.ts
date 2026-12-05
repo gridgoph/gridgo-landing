@@ -36,6 +36,15 @@ function storeTheme(dark: boolean) {
   }
 }
 
+/**
+ * Sets the stored theme on <html> before React first paints (src/main.tsx
+ * calls it). Left to the effect below, a dark reader's first frame was the
+ * light page, and anything keyed to the `dark` class drew in the wrong theme.
+ */
+export function applyStoredTheme() {
+  applyTheme(readStoredTheme());
+}
+
 export function useTheme() {
   const [isDarkMode, setIsDarkMode] = useState(readStoredTheme);
 

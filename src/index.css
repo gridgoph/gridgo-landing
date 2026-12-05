@@ -270,3 +270,107 @@ body {
   animation-timing-function: linear;
   animation-fill-mode: both;
 }
+
+/*
+ * The hero's stage (src/components/AppPhone.tsx): the phone, and the GRIDGO
+ * wordmark behind its top edge.
+ *
+ * --phone-w is the device's outer width; it is 2.09 times as tall. From lg the
+ * hero is two columns and the phone is sized from the viewport's height so the
+ * whole device fits the first screen under the nav.
+ */
+.hero-stage {
+  --phone-w: min(82vw, 340px);
+  /* The wordmark's width, as a share of the phone's. */
+  --wordmark-w: 114%;
+}
+
+@media (min-width: 640px) {
+  .hero-stage {
+    --wordmark-w: 190%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-stage {
+    --phone-w: clamp(250px, calc((100svh - 15.5rem) / 2.09), 360px);
+  }
+}
+
+.hero-stage-phone {
+  width: var(--phone-w);
+  /* Room for the part of the wordmark that stands above the phone. */
+  margin-top: calc(var(--phone-w) * var(--wordmark-rise, 0.19));
+}
+
+@media (min-width: 640px) {
+  .hero-stage-phone {
+    --wordmark-rise: 0.26;
+  }
+}
+
+.hero-stage-wordmark {
+  width: var(--wordmark-w);
+  /* Its foot stands behind the phone. */
+  translate: -50% 20%;
+}
+
+.hero-wordmark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hero-wordmark-echo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  fill: none;
+  /* In the wordmark's own units: about a pixel at the widths it is drawn. */
+  stroke-width: 10;
+  transform-origin: 50% 100%;
+  animation: hero-wordmark-echo linear infinite both;
+  will-change: transform, opacity;
+}
+
+.hero-wordmark[data-live='false'] .hero-wordmark-echo {
+  animation-play-state: paused;
+}
+
+@keyframes hero-wordmark-echo {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  12% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -85%, 0) scale(0.78);
+  }
+}
+
+/* Still: three copies stepped back behind the wordmark, the old hero's stack at rest. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-wordmark-echo {
+    animation: none;
+    opacity: 0.5;
+    transform: translate3d(0, -20%, 0) scale(0.95);
+  }
+
+  .hero-wordmark-echo:nth-child(2) {
+    opacity: 0.32;
+    transform: translate3d(0, -40%, 0) scale(0.9);
+  }
+
+  .hero-wordmark-echo:nth-child(3) {
+    opacity: 0.16;
+    transform: translate3d(0, -60%, 0) scale(0.85);
+  }
+
+  .hero-wordmark-echo:nth-child(4) {
+    display: none;
+  }
+}
