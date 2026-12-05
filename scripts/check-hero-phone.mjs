@@ -37,9 +37,11 @@ const REVIEWED = new Map([
   ['/app-screens/client-design-dark.webp', '6d928cb4655be87b7ce5aefbf6e4941e01b6cef1283bcf1d4bb95b759b25b95a'],
   // The dark app's "Your artwork", with the same band cut out as the light one.
   ['/app-screens/client-upload-dark.webp', '4e39ba46d9a551a4fdb9e10667763a3ae48a538d98a8b84e3fd84b7418aa63f4'],
-  // The dark app's order page, "Out for delivery". Only the app header and
-  // the status card: the order's test title and its drop-off label are cut.
-  ['/app-screens/client-track-dark.webp', '38a09d37c237b94066760fae0da83ba4843d8f0d756b43402afe270e3539f7a0'],
+  // The dark app's page for a delivered demo order ("Event flyers, A5, 200
+  // pcs"), captured 2026-12-05. One band is cut: the check-window countdown.
+  // Not the live map the light capture shows: the demo order had already
+  // been delivered.
+  ['/app-screens/client-track-dark.webp', '868b0f288f4ecc57d064b50a8f406d5c7ddf9ed2b7b082047e8738b426d0a87f'],
 ]);
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
@@ -86,6 +88,11 @@ const css = read('src/index.css');
 assert(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hero-wordmark-echo \{\s*animation: none;/.test(css), 'The wordmark copies should hold still under reduced motion.');
 assert(/\.hero-wordmark\[data-live='false'\] \.hero-wordmark-echo \{\s*animation-play-state: paused;/.test(css), 'The wordmark copies should rest while the hero is out of sight.');
 
+assert(/\.hero-wordmark-echoes \{[^}]*mask-image: linear-gradient\(to bottom, #000 26%, transparent 30\.5%\);/.test(css), 'The wordmark copies should be masked off at the top of the solid letters, so no outline crosses them.');
+assert(/100% \{\s*opacity: 0;\s*transform: translate3d\(0, -34%, 0\);/.test(css), 'The wordmark copies should rise straight up and only a little, clear of the nav.');
+assert(/const ECHOES = 3;/.test(phone), 'Three wordmark copies are enough; more of them tangle.');
+assert(/data-held=\{!wanted\}/.test(phone) && /@media \(max-width: 1023\.98px\) \{[\s\S]*?\.hero-stage-wordmark\[data-held='true'\] \{\s*opacity: 0;/.test(css), 'Below lg the big wordmark should wait until the phone has been seen.');
+
 const app = read('src/App.tsx');
 assert(/<HeroPhone revealed=\{revealed\} arrived=\{arrived\} dark=\{Boolean\(isDarkMode\)\} playing=\{playing\} onPlayingChange=\{setChoice\} \/>/.test(app), 'The hero should render the real-app phone, tell it when the hero is revealed, which theme the page is in and whether the hero is playing.');
 assert(/const playing = choice \?\? !reduceMotion;/.test(app), 'The hero must not move on its own under reduced motion.');
@@ -95,6 +102,7 @@ for (const still of ['hero-map-dark.webp', 'hero-map-light.webp']) {
   assert(existsSync(resolve(root, 'public', still)), `public/${still} should exist: it is the map when motion is paused or reduced.`);
 }
 assert(/animate=\{playing \? \{ opacity: 1, y: \[0, 6, 0\] \} : \{ opacity: 1, y: 0 \}\}/.test(app), 'The scroll arrow should hold still when the hero is paused or motion is reduced.');
+assert(/hero\.getBoundingClientRect\(\)\.bottom < window\.innerHeight \* 0\.5/.test(app), 'The back-to-top button should wait until the hero is mostly gone, so it never sits on the phone.');
 assert(/aria-label=\{isDarkMode \? 'Switch to light mode' : 'Switch to dark mode'\}/.test(app), 'The theme toggle needs an accessible name.');
 assert(/useTheme\(prepareTheme\)/.test(app), 'The page should change theme together with its phones.');
 

@@ -827,7 +827,9 @@ function App() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 500);
+      // Only once the hero is mostly gone: over it, on a phone, the button would sit on the app screen.
+      const hero = document.getElementById('hero');
+      setShowScrollTop(hero ? hero.getBoundingClientRect().bottom < window.innerHeight * 0.5 : window.scrollY > 500);
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);

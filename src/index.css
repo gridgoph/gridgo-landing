@@ -315,6 +315,39 @@ body {
   translate: -50% 20%;
 }
 
+/*
+ * Below lg the phone starts under the fold, and the hero's own lockup is still
+ * on screen above it. The big wordmark waits until the phone has been seen,
+ * so one screen does not say GRIDGO twice over.
+ */
+@media (max-width: 1023.98px) {
+  .hero-stage-wordmark {
+    transition: opacity 0.7s ease, translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hero-stage-wordmark[data-held='true'] {
+    opacity: 0;
+    translate: -50% 45%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage-wordmark {
+    transition: none;
+  }
+}
+
+.hero-wordmark {
+  /* The copies' strongest opacity and their stroke, in the wordmark's own units (about a pixel as drawn). Light needs more of both over the pale map. */
+  --echo-peak: 0.95;
+  --echo-stroke: 13;
+}
+
+.dark .hero-wordmark {
+  --echo-peak: 0.6;
+  --echo-stroke: 10;
+}
+
 .hero-wordmark svg {
   display: block;
   width: 100%;
@@ -322,14 +355,25 @@ body {
   overflow: visible;
 }
 
+/*
+ * Where the copies live: the wordmark's own box plus the room above it that
+ * they rise into. The mask ends at the top of the solid letters (30.5% down:
+ * 40% of room, then the 20 units above the caps in a 740-unit box), so a copy
+ * is seen only once it is above them and never crosses the letters.
+ */
+.hero-wordmark-echoes {
+  position: absolute;
+  inset: -40% 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 26%, transparent 30.5%);
+  mask-image: linear-gradient(to bottom, #000 26%, transparent 30.5%);
+}
+
 .hero-wordmark-echo {
   position: absolute;
-  inset: 0;
+  inset: auto 0 0;
   opacity: 0;
   fill: none;
-  /* In the wordmark's own units: about a pixel at the widths it is drawn. */
-  stroke-width: 10;
-  transform-origin: 50% 100%;
+  stroke-width: var(--echo-stroke);
   animation: hero-wordmark-echo linear infinite both;
   will-change: transform, opacity;
 }
@@ -338,39 +382,36 @@ body {
   animation-play-state: paused;
 }
 
+/* Straight up by a third of the wordmark's height and gone: short enough to stay clear of the nav. */
 @keyframes hero-wordmark-echo {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
-  12% {
-    opacity: 0.6;
+  30% {
+    opacity: var(--echo-peak);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -85%, 0) scale(0.78);
+    transform: translate3d(0, -34%, 0);
   }
 }
 
-/* Still: three copies stepped back behind the wordmark, the old hero's stack at rest. */
+/* Still: the three copies stacked above the wordmark, each a step higher and fainter. */
 @media (prefers-reduced-motion: reduce) {
   .hero-wordmark-echo {
     animation: none;
-    opacity: 0.5;
-    transform: translate3d(0, -20%, 0) scale(0.95);
+    opacity: calc(var(--echo-peak) * 0.8);
+    transform: translate3d(0, -10%, 0);
   }
 
   .hero-wordmark-echo:nth-child(2) {
-    opacity: 0.32;
-    transform: translate3d(0, -40%, 0) scale(0.9);
+    opacity: calc(var(--echo-peak) * 0.5);
+    transform: translate3d(0, -20%, 0);
   }
 
   .hero-wordmark-echo:nth-child(3) {
-    opacity: 0.16;
-    transform: translate3d(0, -60%, 0) scale(0.85);
-  }
-
-  .hero-wordmark-echo:nth-child(4) {
-    display: none;
+    opacity: calc(var(--echo-peak) * 0.25);
+    transform: translate3d(0, -30%, 0);
   }
 }

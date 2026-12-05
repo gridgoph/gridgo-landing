@@ -33,9 +33,9 @@ export const APP_SCREENS = {
     light: '/app-screens/client-track.webp',
     dark: '/app-screens/client-track-dark.webp',
     alt: 'The GRIDGO app tracking a delivery on a live map: “On the way to you”, with buttons to message or call the rider.',
-    // The live map has no dark capture yet, so the dark phone shows the same
-    // moment on the order page: its status and progress.
-    darkAlt: 'The GRIDGO app showing an order out for delivery, with its progress through order, printing, dispatch and delivered.',
+    // The live map has no dark capture yet, so the dark phone shows the order
+    // page of a delivered order instead.
+    darkAlt: 'The GRIDGO app showing a delivered order, asking whether everything arrived as it should.',
   },
 } satisfies Record<string, AppScreen>;
 

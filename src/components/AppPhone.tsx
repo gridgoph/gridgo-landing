@@ -242,27 +242,31 @@ export function StillPhone({ screen, dark, className = '' }: { screen: AppScreen
   );
 }
 
-/** Copies of the wordmark in flight at once; each takes ECHO_MS to leave. */
-const ECHOES = 4;
+/** Copies of the wordmark in flight at once, and how long each takes to rise and fade. */
+const ECHOES = 3;
 const ECHO_MS = 12000;
 
 /**
  * GRIDGO, large, behind the top of the phone. The solid wordmark stays put
- * and outlined copies keep leaving it, rising and shrinking into the distance
- * the way sheets come off a press: the old hero's stack of receding layers,
- * kept in motion. `live` holds the copies still while the hero is paused,
- * out of sight or has not arrived. Under reduced motion the copies are a still stack
- * (index.css). Decorative: the hero's lockup already says the name.
+ * and outlined copies keep rising off its top edge and fading, the way sheets
+ * come off a press: the old hero's stack of layers, kept in motion. The
+ * copies rise straight up and show only above the solid letters (the mask in
+ * index.css), so no outline crosses the letters themselves. `live` holds the
+ * copies still while the hero is paused, out of sight or has not arrived.
+ * Under reduced motion the copies are a still stack (index.css). Decorative:
+ * the hero's lockup already says the name.
  */
 function HeroWordmark({ live }: { live: boolean }) {
   return (
     <div aria-hidden="true" data-live={live} className="hero-wordmark relative select-none text-black dark:text-white">
-      {Array.from({ length: ECHOES }, (_, i) => (
-        <svg key={i} viewBox={WORDMARK.viewBox} className="hero-wordmark-echo" style={{ animationDuration: `${ECHO_MS}ms`, animationDelay: `${(-ECHO_MS * i) / ECHOES}ms` }}>
-          <path d={WORDMARK.grid} stroke="currentColor" />
-          <path d={WORDMARK.go} stroke="var(--color-primary)" />
-        </svg>
-      ))}
+      <div className="hero-wordmark-echoes">
+        {Array.from({ length: ECHOES }, (_, i) => (
+          <svg key={i} viewBox={WORDMARK.viewBox} className="hero-wordmark-echo" style={{ animationDuration: `${ECHO_MS}ms`, animationDelay: `${(-ECHO_MS * i) / ECHOES}ms` }}>
+            <path d={WORDMARK.grid} stroke="currentColor" />
+            <path d={WORDMARK.go} stroke="var(--color-primary)" />
+          </svg>
+        ))}
+      </div>
       <svg viewBox={WORDMARK.viewBox} className="relative">
         <path d={WORDMARK.grid} fill="currentColor" />
         <path d={WORDMARK.go} fill="var(--color-primary)" />
@@ -400,7 +404,8 @@ export function HeroPhone({
   return (
     <div ref={stage} className="hero-stage relative flex w-full flex-col items-center lg:w-auto lg:flex-row lg:gap-8">
       <div className="hero-stage-phone relative">
-        <div className="hero-stage-wordmark pointer-events-none absolute bottom-full left-1/2">
+        {/* Below lg the phone starts under the fold with the hero's lockup still on screen, so the wordmark waits until the phone has been seen (index.css). */}
+        <div data-held={!wanted} className="hero-stage-wordmark pointer-events-none absolute bottom-full left-1/2">
           <motion.div style={{ y: wordY, scale: wordScale, opacity: wordOpacity }} className="origin-bottom">
             <motion.div
               initial={false}
