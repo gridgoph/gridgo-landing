@@ -29,4 +29,3 @@ export const APP_SCREENS = {
     alt: 'The GRIDGO app tracking a delivery on a live map: “On the way to you”, with buttons to message or call the rider.',
   },
 } satisfies Record<string, AppScreen>;
-

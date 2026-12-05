@@ -81,7 +81,8 @@ export function PhoneFrame({ children, className = '' }: { children: ReactNode; 
               className="absolute left-1/2 z-20 -translate-x-1/2 rounded-full bg-black"
               style={{ top: pt(11), width: pt(126), height: pt(37) }}
             />
-            <div className="absolute inset-x-0 bottom-0" style={{ top: `${(54 / 844) * 100}%` }}>
+            {/* The app's own page grey shows while a screen loads, or if it cannot. */}
+            <div className="absolute inset-x-0 bottom-0 bg-[#f8f8f8]" style={{ top: `${(54 / 844) * 100}%` }}>
               {children}
             </div>
           </div>
@@ -102,17 +103,27 @@ export function ScreenImage({
   place = 'current',
   order = 0,
   eager = false,
+  load = true,
+  onLoad,
 }: {
   screen: AppScreen;
   place?: 'before' | 'current' | 'after';
   order?: number;
   eager?: boolean;
+  /** False keeps the image out of the network until it is wanted; its box is still reserved. */
+  load?: boolean;
+  onLoad?: () => void;
 }) {
+  // A screen that fails to load is hidden, so the phone shows its plain app
+  // background instead of a broken-image glyph.
+  const [failed, setFailed] = useState(false);
   const current = place === 'current';
-  const shift = place === 'before' ? '-translate-x-[30%] brightness-90' : place === 'after' ? 'translate-x-full' : 'translate-x-0';
+  // Off-stage screens also turn invisible once their slide ends, so no sliver
+  // of the last screen shows at the edge on a DPR 1 display.
+  const shift = place === 'before' ? '-translate-x-[30%] brightness-90 invisible' : place === 'after' ? 'translate-x-full invisible' : 'translate-x-0';
   return (
     <img
-      src={screen.src}
+      src={load ? screen.src : undefined}
       alt={current ? screen.alt : ''}
       aria-hidden={current ? undefined : true}
       width={780}
@@ -120,8 +131,10 @@ export function ScreenImage({
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       draggable={false}
+      onLoad={onLoad}
+      onError={() => setFailed(true)}
       style={{ zIndex: order }}
-      className={`absolute inset-0 h-full w-full select-none bg-white object-cover object-top transition-[translate,filter] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${shift}`}
+      className={`absolute inset-0 h-full w-full select-none bg-[#f8f8f8] object-cover object-top transition-[translate,filter,visibility] duration-500 ${failed ? 'hidden' : ''} ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${shift}`}
     />
   );
 }
@@ -134,27 +147,45 @@ const STEPS = [
   { word: 'Print', caption: 'Track it to your door', screen: APP_SCREENS.track },
 ] as const;
 
+/** How much of the app screen must show before the tour may advance. */
+const IN_VIEW_RATIO = 0.5;
+
 /**
  * The hero's phone: it steps through the headline, Design. Tap. Print., one
- * real screen each. It advances on its own only while it is on screen and the
- * tab is visible, never under reduced motion, and stops for good once the
- * visitor picks a step or presses pause.
+ * real screen each. It advances on its own only once the opener has revealed
+ * the hero and the first screen has loaded, while at least half the app
+ * screen is in view and the tab is visible; never under reduced motion; and
+ * it stops for good once the visitor picks a step or presses pause. The later
+ * screens load only when the phone comes into view or a step is picked, so
+ * the first view fetches one image.
  */
-export function HeroPhone() {
+export function HeroPhone({ revealed = true }: { revealed?: boolean }) {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);
   // Until the visitor chooses, the tour plays unless they asked for reduced motion.
   const [choice, setChoice] = useState<boolean | null>(null);
   const playing = choice ?? !reduceMotion;
-  const [inView, setInView] = useState(true);
+  // Without IntersectionObserver there is nothing to wait for: treat the phone as seen.
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [wanted, setWanted] = useState(() => typeof IntersectionObserver === 'undefined');
   const [tabVisible, setTabVisible] = useState(true);
-  const wrap = useRef<HTMLDivElement>(null);
+  // No timer runs over a blank phone: the tour waits for the first screen.
+  const [firstLoaded, setFirstLoaded] = useState(false);
+  const screen = useRef<HTMLDivElement>(null);
   const screenId = useId();
 
+  // Watch the app screen itself, not the controls, and use how much of it shows.
   useEffect(() => {
-    const node = wrap.current;
+    const node = screen.current;
     if (!node || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.15 });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const visible = entry.isIntersecting && entry.intersectionRatio >= IN_VIEW_RATIO;
+        setInView(visible);
+        if (visible) setWanted(true);
+      },
+      { threshold: [0, 0.25, IN_VIEW_RATIO, 0.75, 1] },
+    );
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
@@ -166,13 +197,13 @@ export function HeroPhone() {
   }, []);
 
   const advance = useCallback(() => setActive((i) => (i + 1) % STEPS.length), []);
-  const running = playing && inView && tabVisible;
+  const running = revealed && firstLoaded && playing && inView && tabVisible;
 
   return (
-    <div ref={wrap} className="relative flex w-full flex-col items-center lg:block lg:w-auto">
-      {/* Above the phone on small screens; beside it from lg, so the phone rises into the first view. */}
+    <div className="relative flex w-full flex-col items-center lg:block lg:w-auto">
+      {/* Under the phone on small screens and beside it from lg, so the app itself rises into the first view. */}
       <div
-        className="mb-5 flex w-full max-w-[22rem] items-stretch gap-1 rounded-2xl border border-black/10 bg-white/70 p-1.5 backdrop-blur-md sm:max-w-md dark:border-white/10 dark:bg-black/50 lg:absolute lg:right-[calc(100%+3rem)] lg:top-[6%] lg:mb-0 lg:w-56 lg:flex-col lg:gap-2 lg:p-2"
+        className="order-last mt-5 flex w-full max-w-[22rem] items-stretch gap-1 rounded-2xl border border-black/10 bg-white/70 p-1.5 backdrop-blur-md sm:max-w-md dark:border-white/10 dark:bg-black/50 lg:absolute lg:right-[calc(100%+3rem)] lg:top-[6%] lg:mt-0 lg:w-56 lg:flex-col lg:gap-2 lg:p-2"
         role="group"
         aria-label="App tour"
       >
@@ -187,6 +218,7 @@ export function HeroPhone() {
               onClick={() => {
                 setActive(i);
                 setChoice(false);
+                setWanted(true);
               }}
               className={`group flex min-h-[44px] flex-1 flex-col items-start rounded-xl px-2 pb-2 pt-1.5 text-left transition-colors ${current ? 'bg-black/[0.06] dark:bg-white/10' : 'hover:bg-black/[0.03] dark:hover:bg-white/5'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]`}
             >
@@ -220,9 +252,17 @@ export function HeroPhone() {
       </div>
 
       <PhoneFrame className="w-[min(68vw,264px)] sm:w-[280px] lg:w-[300px]">
-        <div id={screenId} className="absolute inset-0">
+        <div ref={screen} id={screenId} className="absolute inset-0">
           {STEPS.map((step, i) => (
-            <ScreenImage key={step.word} screen={step.screen} order={i} place={i < active ? 'before' : i > active ? 'after' : 'current'} eager={i === 0} />
+            <ScreenImage
+              key={step.word}
+              screen={step.screen}
+              order={i}
+              place={i < active ? 'before' : i > active ? 'after' : 'current'}
+              eager={i === 0}
+              load={i === 0 || wanted}
+              onLoad={i === 0 ? () => setFirstLoaded(true) : undefined}
+            />
           ))}
         </div>
       </PhoneFrame>

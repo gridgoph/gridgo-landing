@@ -245,9 +245,9 @@ function HeroSection({ isDarkMode, revealed }: { isDarkMode?: boolean, revealed:
         initial={false}
         animate={revealed ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 80, filter: 'blur(10px)' }}
         transition={{ duration: 0 }}
-        className="relative z-10 -mt-[14vh] flex w-full justify-center px-5 pb-16 sm:-mt-[16vh] md:-mt-[18vh] md:pb-20 lg:-mt-[21vh]"
+        className="relative z-10 -mt-[17vh] flex w-full justify-center px-5 pb-16 sm:-mt-[18vh] md:pb-20 lg:-mt-[21vh]"
       >
-        <HeroPhone />
+        <HeroPhone revealed={revealed} />
       </motion.div>
     </section>
   );
