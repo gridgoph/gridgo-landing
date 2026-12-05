@@ -515,7 +515,7 @@ function AboutSection({ isDarkMode }: { isDarkMode?: boolean }) {
             viewport={{ once: true, margin: '-100px' }}
             className="w-full flex justify-center items-center h-full"
           >
-            <img src="/GRIDGO%20Founders%20Team%20Portrait.png" alt="GRIDGO founders" className="w-full h-auto object-cover aspect-[3/2]" />
+            <img src="/founders-team-portrait.jpg" alt="GRIDGO founders" className="w-full h-auto object-cover aspect-[3/2]" />
           </motion.div>
 
           <div className="flex flex-col justify-between h-full py-1">
