@@ -6,9 +6,13 @@
  * even under the same name, fails here until the new image gets the same look
  * and its hash is recorded.
  * Every screen has a light and a dark capture, and the phone shows the one
- * that matches the page.
- * The tour must also stay controllable: a pause button, and no autoplay under
- * reduced motion; the wordmark behind the phone stays still under it too.
+ * that matches the page: the visitor's saved choice or, without one, their
+ * system setting, on <html> before first paint. The phone presents a capture
+ * only once it is decoded and keeps its last screen through slow and failed
+ * loads.
+ * The hero's motion must stay controllable: one pause button stops the tour,
+ * the wordmark's copies, the animated map and the arrow, and none of them
+ * runs on its own under reduced motion.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -60,15 +64,22 @@ for (const [, alt] of screens.matchAll(/[aA]lt:\s*'([^']+)'/g)) {
 }
 
 const phone = read('src/components/AppPhone.tsx');
-assert(/aria-label=\{playing \? 'Pause the app tour' : 'Play the app tour'\}/.test(phone), 'The tour needs a pause and play button.');
-assert(/choice \?\? !reduceMotion/.test(phone), 'The tour must not play on its own under reduced motion.');
+assert(/aria-label=\{playing \? 'Pause animation' : 'Play animation'\}/.test(phone), 'The hero needs a pause and play button.');
+assert(/onClick=\{\(\) => onPlayingChange\(!playing\)\}/.test(phone), 'The pause button should hand its state to the hero section, which owns all of the hero\'s motion.');
 assert(/IntersectionObserver/.test(phone) && /visibilitychange/.test(phone), 'The tour should pause off-screen and in a hidden tab.');
 assert(/intersectionRatio >= IN_VIEW_RATIO/.test(phone) && /ref=\{screen\}/.test(phone), 'The tour should wait until enough of the app screen itself is in view.');
-assert(/const running = revealed && firstLoaded && playing && inView && tabVisible;/.test(phone), 'The tour should not start before the opener reveals the hero and the first screen has loaded.');
-assert(/onError=\{\(\) => setFailed\(true\)\}/.test(phone), 'A screen that fails to load should be hidden, not shown as a broken image.');
+assert(/const running = revealed && firstLoaded && playing && inView && tabVisible && shown\.step === active;/.test(phone), 'A step\'s time should not run before the opener reveals the hero, the first screen has loaded and the step\'s own screen is showing.');
+assert(/onError=\{\(\) => setState\('failed'\)\}/.test(phone) && /state === 'loaded' \? '' : 'opacity-0'/.test(phone), 'A screen that has not loaded, or failed, should be hidden, not shown blank or as a broken image.');
+assert(/image\.decode\(\)/.test(read('src/components/captures.ts')), 'A capture should be decoded before the phone presents it.');
+assert(/if \(live && ok\) setShown\(\{ step, dark \}\);/.test(phone), 'The phone should change step or theme only when the capture is ready, and keep its last screen if it is not.');
+assert(/place=\{i < shown\.step \? 'before' : i > shown\.step \? 'after' : 'current'\}/.test(phone), 'The screens should slide to the step that is ready, not the one just asked for.');
+assert(/<Splash dark=\{dark\} \/>/.test(phone), 'The phone needs its theme-matched placeholder for before the first capture arrives.');
+assert(/<HeroWordmark live=\{arrived && playing && stageInView && tabVisible\} \/>/.test(phone), 'The pause button should stop the wordmark\'s copies too.');
 assert(/load=\{i === 0 \|\| wanted\}/.test(phone), 'Only the first screen should load before the phone is seen or a step is picked.');
 assert(/src=\{load \? screenSrc\(screen, dark\) : undefined\}/.test(phone), 'A screen should show the capture for its theme.');
-assert(/const shownDark = useScreenTheme\(dark, STEPS\[active\]\.screen\);/.test(phone), 'The hero phone should follow the page theme, swapping once the new capture has loaded.');
+assert(/const shown = usePresented\(active, dark, STEP_SCREENS, screen\);/.test(phone), 'The hero phone should follow the page theme and the picked step through usePresented.');
+assert(/<PhoneFrame dark=\{dark\}>\s*<div ref=\{screen\} id=\{screenId\} className=\{`absolute inset-0 \$\{shown\.inTheme \? '' : HIDDEN\}`\}>/.test(phone), 'The phone should take the page\'s theme and hide a capture from the other one.');
+assert(/addPresenter\(\(next\) =>/.test(phone), 'Each phone should offer to ready its screen before the page changes theme.');
 assert(/if \(reduceMotion \|\| typeof window === 'undefined'\) return 0;/.test(phone), 'The scroll response should not run under reduced motion.');
 
 const css = read('src/index.css');
@@ -76,8 +87,27 @@ assert(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hero-wordmark-echo \{\s
 assert(/\.hero-wordmark\[data-live='false'\] \.hero-wordmark-echo \{\s*animation-play-state: paused;/.test(css), 'The wordmark copies should rest while the hero is out of sight.');
 
 const app = read('src/App.tsx');
-assert(/<HeroPhone revealed=\{revealed\} arrived=\{arrived\} dark=\{Boolean\(isDarkMode\)\} \/>/.test(app), 'The hero should render the real-app phone, tell it when the hero is revealed and which theme the page is in.');
-assert(/applyStoredTheme\(\)/.test(read('src/main.tsx')), 'The theme should be set before first paint, so the phone never starts in the wrong one.');
+assert(/<HeroPhone revealed=\{revealed\} arrived=\{arrived\} dark=\{Boolean\(isDarkMode\)\} playing=\{playing\} onPlayingChange=\{setChoice\} \/>/.test(app), 'The hero should render the real-app phone, tell it when the hero is revealed, which theme the page is in and whether the hero is playing.');
+assert(/const playing = choice \?\? !reduceMotion;/.test(app), 'The hero must not move on its own under reduced motion.');
+assert(/\{playing && \(\s*<div aria-hidden="true"[^>]*route_animation\.gif/.test(app.replace(/Light-lights-route-animation/g, 'route_animation')), 'The animated map should be on the page only while the hero is playing.');
+assert(/id="hero"[^>]*hero-map-dark\.webp[^>]*hero-map-light\.webp/.test(app), 'The hero\'s own background should be the still map.');
+for (const still of ['hero-map-dark.webp', 'hero-map-light.webp']) {
+  assert(existsSync(resolve(root, 'public', still)), `public/${still} should exist: it is the map when motion is paused or reduced.`);
+}
+assert(/animate=\{playing \? \{ opacity: 1, y: \[0, 6, 0\] \} : \{ opacity: 1, y: 0 \}\}/.test(app), 'The scroll arrow should hold still when the hero is paused or motion is reduced.');
+assert(/aria-label=\{isDarkMode \? 'Switch to light mode' : 'Switch to dark mode'\}/.test(app), 'The theme toggle needs an accessible name.');
+assert(/useTheme\(prepareTheme\)/.test(app), 'The page should change theme together with its phones.');
+
+// One theme resolution, used by the inline script in index.html and by React.
+const resolution = read('src/utils/themeResolution.ts');
+assert(/saved === 'dark'\) return true;[\s\S]*saved === 'light'\) return false;[\s\S]*prefers-color-scheme: light/.test(resolution), 'A saved choice should win, and the system setting decide without one.');
+assert(!/^import /m.test(resolution), 'themeResolution is inlined into index.html as text, so it must not import anything.');
+const viteConfig = read('vite.config.ts');
+assert(/resolveTheme\.toString\(\)/.test(viteConfig) && /paintTheme\.toString\(\)/.test(viteConfig) && /injectTo: 'head-prepend'/.test(viteConfig), 'index.html should set the theme inline, first in <head>, from the same two functions React uses.');
+const themeHook = read('src/utils/useTheme.ts');
+assert(/useState\(resolveTheme\)/.test(themeHook) && /paintTheme\(isDarkMode\)/.test(themeHook), 'useTheme should start from, and paint with, the shared resolution.');
+assert(/system\.addEventListener\('change', follow\)/.test(themeHook), 'useTheme should follow the system setting as it changes.');
+assert(/Promise\.race\(\[beforeChange\(next\), giveUp\]\)/.test(themeHook), 'A theme change should wait for the page to be ready for it, but not forever.');
 
 // The generic 3D phone and its CDN dependencies are gone; keep them gone.
 const pkg = JSON.parse(read('package.json'));

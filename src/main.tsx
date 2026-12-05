@@ -3,9 +3,6 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import { AppRoutes } from './AppRoutes'
-import { applyStoredTheme } from './utils/useTheme'
-
-applyStoredTheme()
 
 const container = document.getElementById('root')!
 const app = (

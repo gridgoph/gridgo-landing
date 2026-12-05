@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { Pause, Play } from 'lucide-react';
 import { APP_SCREENS, screenAlt, screenSrc, type AppScreen } from './appScreens';
+import { addPresenter, captureReady, prepareCapture } from './captures';
 import { WORDMARK } from './wordmarkPaths';
 
 /**
@@ -12,7 +13,7 @@ import { WORDMARK } from './wordmarkPaths';
  * in `cqw`, so the device keeps its proportions at any width.
  *
  * The screen follows the page's theme: the app's dark captures on the dark
- * page, its light ones on the light page (useScreenTheme).
+ * page, its light ones on the light page (usePresented).
  */
 
 // Device geometry, in cqw of the phone's outer width. The screen is 93.6% of
@@ -28,29 +29,69 @@ const pt = (n: number) => `${(n * 100) / 390}cqw`;
 const APP_HEADER = { light: '#ffffff', dark: '#141414' };
 const APP_PAGE = { light: '#f8f8f8', dark: '#000000' };
 
+/** Hides a capture at once. Opacity does it this frame; visibility, which the screens transition, follows and takes it from screen readers. */
+const HIDDEN = 'invisible opacity-0';
+
+type Shot = { step: number; dark: boolean };
+
 /**
- * The theme the screen shows. It follows the page's, but changes only once
- * the other theme's capture has loaded, so a toggle swaps one finished screen
- * for another and never passes through an empty one.
+ * What a phone presents: the step and theme asked for, but only once that
+ * capture is ready (./captures). A step that is slow or fails leaves the last
+ * screen up.
+ *
+ * A theme change normally arrives with its capture already decoded, because
+ * the page asks every phone to get ready first (prepareTheme) and `frame`
+ * tells this one whether it is on screen to be waited for. If the page went
+ * ahead without it, `inTheme` is false and the phone shows its placeholder in
+ * the page's theme until the capture is there: never the other theme's screen.
  */
-function useScreenTheme(dark: boolean, screen: AppScreen) {
-  const [shown, setShown] = useState(dark);
+function usePresented(step: number, dark: boolean, screens: readonly AppScreen[], frame: RefObject<HTMLElement | null>): Shot & { inTheme: boolean } {
+  const [shown, setShown] = useState<Shot>({ step, dark });
   useEffect(() => {
-    if (shown === dark) return;
+    if (shown.step === step && shown.dark === dark) return;
     let live = true;
-    const swap = () => {
-      if (live) setShown(dark);
-    };
-    const next = new Image();
-    next.onload = swap;
-    // A capture that cannot load still must not leave the phone in the old theme.
-    next.onerror = swap;
-    next.src = screenSrc(screen, dark);
+    void prepareCapture(screenSrc(screens[step], dark)).then((ok) => {
+      if (live && ok) setShown({ step, dark });
+    });
     return () => {
       live = false;
     };
-  }, [dark, shown, screen]);
-  return shown;
+  }, [step, dark, shown, screens]);
+
+  useEffect(
+    () =>
+      addPresenter((next) => {
+        const box = frame.current?.getBoundingClientRect();
+        const onScreen = Boolean(box && box.width > 0 && box.bottom > 0 && box.top < window.innerHeight);
+        return onScreen ? prepareCapture(screenSrc(screens[step], next)) : Promise.resolve(true);
+      }),
+    [frame, screens, step],
+  );
+
+  // A capture that is already decoded is presented in this very render, so a
+  // theme change the page waited for never passes through the placeholder.
+  const now = captureReady(screenSrc(screens[step], dark)) ? { step, dark } : shown;
+  return { ...now, inTheme: now.dark === dark };
+}
+
+/**
+ * What the screen holds before its first capture arrives, if none does, and
+ * while a capture for the page's theme is still on its way:
+ * the app's own page colour with the GRIDGO mark, like the app starting up.
+ */
+function Splash({ dark }: { dark: boolean }) {
+  const dot = 'rounded-full';
+  const size = { width: pt(13), height: pt(13) };
+  const ink = dark ? 'bg-white' : 'bg-black';
+  return (
+    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+      <div className="grid grid-cols-3" style={{ gap: pt(8) }}>
+        {[ink, ink, 'bg-[var(--color-primary)]', ink, ink, 'bg-gray-400', ink, ink, 'bg-gray-400'].map((colour, i) => (
+          <span key={i} className={`${dot} ${colour}`} style={size} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function StatusBar({ dark }: { dark: boolean }) {
@@ -119,8 +160,9 @@ export function PhoneFrame({ children, dark = false, className = '' }: { childre
               className="absolute left-1/2 z-20 -translate-x-1/2 rounded-full bg-black"
               style={{ top: pt(11), width: pt(126), height: pt(37) }}
             />
-            {/* The app's own page grey shows while a screen loads, or if it cannot. */}
+            {/* The app's own page colour and mark show until the first screen has loaded, or if it cannot. */}
             <div className="absolute inset-x-0 bottom-0" style={{ top: `${(54 / 844) * 100}%`, background: dark ? APP_PAGE.dark : APP_PAGE.light }}>
+              <Splash dark={dark} />
               {children}
             </div>
           </div>
@@ -155,9 +197,9 @@ export function ScreenImage({
   load?: boolean;
   onLoad?: () => void;
 }) {
-  // A screen that fails to load is hidden, so the phone shows its plain app
-  // background instead of a broken-image glyph.
-  const [failed, setFailed] = useState(false);
+  // A screen shows only once it has loaded. Before that, and if it fails,
+  // the frame's own placeholder shows instead of a blank or a broken-image glyph.
+  const [state, setState] = useState<'pending' | 'loaded' | 'failed'>('pending');
   const current = place === 'current';
   // Off-stage screens also turn invisible once their slide ends, so no sliver
   // of the last screen shows at the edge on a DPR 1 display.
@@ -170,15 +212,16 @@ export function ScreenImage({
       width={780}
       height={1580}
       loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
+      // The phone has already decoded the capture it presents (prepareCapture), so this costs nothing and skips a blank frame.
+      decoding="sync"
       draggable={false}
       onLoad={() => {
-        setFailed(false);
+        setState('loaded');
         onLoad?.();
       }}
-      onError={() => setFailed(true)}
-      style={{ zIndex: order, background: dark ? APP_PAGE.dark : APP_PAGE.light }}
-      className={`absolute inset-0 h-full w-full select-none object-cover object-top transition-[translate,filter,visibility] duration-500 ${failed ? 'hidden' : ''} ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${shift}`}
+      onError={() => setState('failed')}
+      style={{ zIndex: order }}
+      className={`absolute inset-0 h-full w-full select-none object-cover object-top transition-[translate,filter,visibility] duration-500 ${state === 'loaded' ? '' : 'opacity-0'} ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${shift}`}
     />
   );
 }
@@ -187,10 +230,14 @@ export function ScreenImage({
  * A phone holding one screen still, in the page's theme.
  */
 export function StillPhone({ screen, dark, className = '' }: { screen: AppScreen; dark: boolean; className?: string }) {
-  const shown = useScreenTheme(dark, screen);
+  const screens = useMemo(() => [screen], [screen]);
+  const frame = useRef<HTMLDivElement>(null);
+  const shown = usePresented(0, dark, screens, frame);
   return (
-    <PhoneFrame dark={shown} className={className}>
-      <ScreenImage screen={screen} dark={shown} />
+    <PhoneFrame dark={dark} className={className}>
+      <div ref={frame} className={`absolute inset-0 ${shown.inTheme ? '' : HIDDEN}`}>
+        <ScreenImage screen={screen} dark={shown.dark} />
+      </div>
     </PhoneFrame>
   );
 }
@@ -203,8 +250,8 @@ const ECHO_MS = 12000;
  * GRIDGO, large, behind the top of the phone. The solid wordmark stays put
  * and outlined copies keep leaving it, rising and shrinking into the distance
  * the way sheets come off a press: the old hero's stack of receding layers,
- * kept in motion. `live` holds the copies still while the hero is out of
- * sight or has not arrived. Under reduced motion the copies are a still stack
+ * kept in motion. `live` holds the copies still while the hero is paused,
+ * out of sight or has not arrived. Under reduced motion the copies are a still stack
  * (index.css). Decorative: the hero's lockup already says the name.
  */
 function HeroWordmark({ live }: { live: boolean }) {
@@ -232,6 +279,8 @@ const STEPS = [
   { word: 'Print', caption: 'Track it to your door', screen: APP_SCREENS.track },
 ] as const;
 
+const STEP_SCREENS = STEPS.map((step) => step.screen);
+
 /** How much of the app screen must show before the tour may advance. */
 const IN_VIEW_RATIO = 0.5;
 
@@ -248,17 +297,34 @@ const ENTRANCE = { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
  * screens load only when the phone comes into view or a step is picked, so
  * the first view fetches one image.
  *
+ * The phone presents a step, and a theme, only once that capture is decoded
+ * (usePresented): a slow or failed step leaves the last screen up, the step's
+ * timer waits for it, and the page changes theme together with the phone.
+ *
+ * `playing` belongs to the hero section, because the pause button stops all
+ * of the hero's ongoing motion, not only this tour: the wordmark's copies
+ * here, the map and the arrow there.
+ *
  * Motion, all transform and opacity: when the opener hands over (`arrived`)
  * the phone rises into place in front of the wordmark; as the page scrolls
  * the wordmark sinks behind the phone, shrinks and fades while the phone
  * lifts a little. None of it runs under reduced motion.
  */
-export function HeroPhone({ revealed = true, arrived = revealed, dark = false }: { revealed?: boolean; arrived?: boolean; dark?: boolean }) {
+export function HeroPhone({
+  revealed = true,
+  arrived = revealed,
+  dark = false,
+  playing,
+  onPlayingChange,
+}: {
+  revealed?: boolean;
+  arrived?: boolean;
+  dark?: boolean;
+  playing: boolean;
+  onPlayingChange: (playing: boolean) => void;
+}) {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);
-  // Until the visitor chooses, the tour plays unless they asked for reduced motion.
-  const [choice, setChoice] = useState<boolean | null>(null);
-  const playing = choice ?? !reduceMotion;
   // Without IntersectionObserver there is nothing to wait for: treat the phone as seen.
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
   const [wanted, setWanted] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -269,7 +335,7 @@ export function HeroPhone({ revealed = true, arrived = revealed, dark = false }:
   const screen = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const screenId = useId();
-  const shownDark = useScreenTheme(dark, STEPS[active].screen);
+  const shown = usePresented(active, dark, STEP_SCREENS, screen);
 
   // Watch the app screen itself, not the controls, and use how much of it shows.
   useEffect(() => {
@@ -328,7 +394,8 @@ export function HeroPhone({ revealed = true, arrived = revealed, dark = false }:
   const phoneY = useTransform(retreat, (t) => t * -28);
 
   const advance = useCallback(() => setActive((i) => (i + 1) % STEPS.length), []);
-  const running = revealed && firstLoaded && playing && inView && tabVisible;
+  // The step's time starts once its screen is the one showing.
+  const running = revealed && firstLoaded && playing && inView && tabVisible && shown.step === active;
 
   return (
     <div ref={stage} className="hero-stage relative flex w-full flex-col items-center lg:w-auto lg:flex-row lg:gap-8">
@@ -341,7 +408,7 @@ export function HeroPhone({ revealed = true, arrived = revealed, dark = false }:
               transition={reduceMotion ? { duration: 0 } : ENTRANCE}
               className="origin-bottom"
             >
-              <HeroWordmark live={arrived && stageInView && tabVisible} />
+              <HeroWordmark live={arrived && playing && stageInView && tabVisible} />
             </motion.div>
           </motion.div>
         </div>
@@ -352,15 +419,15 @@ export function HeroPhone({ revealed = true, arrived = revealed, dark = false }:
             animate={arrived ? { opacity: 1, y: 0 } : { opacity: 0, y: reduceMotion ? 0 : 56 }}
             transition={reduceMotion ? { duration: 0 } : { ...ENTRANCE, delay: 0.12 }}
           >
-            <PhoneFrame dark={shownDark}>
-              <div ref={screen} id={screenId} className="absolute inset-0">
+            <PhoneFrame dark={dark}>
+              <div ref={screen} id={screenId} className={`absolute inset-0 ${shown.inTheme ? '' : HIDDEN}`}>
                 {STEPS.map((step, i) => (
                   <ScreenImage
                     key={step.word}
                     screen={step.screen}
-                    dark={shownDark}
+                    dark={shown.dark}
                     order={i}
-                    place={i < active ? 'before' : i > active ? 'after' : 'current'}
+                    place={i < shown.step ? 'before' : i > shown.step ? 'after' : 'current'}
                     eager={i === 0}
                     load={i === 0 || wanted}
                     onLoad={i === 0 ? () => setFirstLoaded(true) : undefined}
@@ -391,7 +458,7 @@ export function HeroPhone({ revealed = true, arrived = revealed, dark = false }:
               aria-controls={screenId}
               onClick={() => {
                 setActive(i);
-                setChoice(false);
+                onPlayingChange(false);
                 setWanted(true);
               }}
               className="group flex min-h-[44px] flex-1 flex-col items-start rounded-md pb-1 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] lg:flex-none"
@@ -417,8 +484,8 @@ export function HeroPhone({ revealed = true, arrived = revealed, dark = false }:
         })}
         <button
           type="button"
-          onClick={() => setChoice(!playing)}
-          aria-label={playing ? 'Pause the app tour' : 'Play the app tour'}
+          onClick={() => onPlayingChange(!playing)}
+          aria-label={playing ? 'Pause animation' : 'Play animation'}
           className="-mr-2 flex size-11 shrink-0 items-center justify-center self-center rounded-full text-gray-700 transition-colors hover:text-[var(--color-primary)] dark:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] lg:-ml-3.5 lg:mr-0 lg:self-start"
         >
           {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}

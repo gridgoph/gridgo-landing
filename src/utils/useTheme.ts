@@ -1,33 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { paintTheme, resolveTheme } from './themeResolution';
 
 /**
  * The site's light/dark toggle, shared by every route.
  *
- * The theme is a `dark` class on <html> plus a `theme` key in localStorage.
+ * The theme is a `dark` class on <html>. It is the visitor's saved choice (a
+ * `theme` key in localStorage) or, until they make one, their system's light
+ * or dark setting, followed as it changes. ./themeResolution decides and
+ * paints; index.html runs the same code inline before first paint, so this
+ * hook starts from a page that is already in the right theme.
+ *
  * It lives here rather than inside App so that /support and /download honour
- * the reader's choice when they are opened directly, instead of always
- * starting light because the landing route never mounted.
+ * the reader's choice when they are opened directly.
  */
-function applyTheme(dark: boolean) {
-  document.documentElement.classList.toggle('dark', dark);
-  document.body.style.backgroundColor = dark ? '#000' : '#fff';
-}
-
-/**
- * localStorage throws outright when storage is blocked — private windows, an
- * embedded webview, or a browser set to refuse site data. Reading it during
- * render means that exception takes the whole page down, so both directions
- * fall back to the default rather than propagating.
- */
-function readStoredTheme() {
-  try {
-    const saved = localStorage.getItem('theme');
-    return saved ? saved === 'dark' : true;
-  } catch {
-    return true;
-  }
-}
-
 function storeTheme(dark: boolean) {
   try {
     localStorage.setItem('theme', dark ? 'dark' : 'light');
@@ -36,29 +21,55 @@ function storeTheme(dark: boolean) {
   }
 }
 
+/** How long a theme change waits for `beforeChange` before going ahead anyway: a slow image must not make the toggle feel dead. */
+const THEME_WAIT_MS = 1200;
+
 /**
- * Sets the stored theme on <html> before React first paints (src/main.tsx
- * calls it). Left to the effect below, a dark reader's first frame was the
- * light page, and anything keyed to the `dark` class drew in the wrong theme.
+ * `beforeChange` is for a page with something that must be ready for the new
+ * theme, like the landing's phone and its screen capture: the change, whether
+ * from the toggle or the system, waits for it so both happen together.
  */
-export function applyStoredTheme() {
-  applyTheme(readStoredTheme());
-}
+export function useTheme(beforeChange?: (dark: boolean) => Promise<unknown>) {
+  const [isDarkMode, setIsDarkMode] = useState(resolveTheme);
+  // Counts requested changes, so a wait that was overtaken does not land late.
+  const requests = useRef(0);
 
-export function useTheme() {
-  const [isDarkMode, setIsDarkMode] = useState(readStoredTheme);
-
-  useEffect(() => {
-    applyTheme(isDarkMode);
+  // A layout effect, so the page takes the theme in the same frame as whatever React drew for it.
+  useLayoutEffect(() => {
+    paintTheme(isDarkMode);
   }, [isDarkMode]);
 
-  const toggleDarkMode = () => {
-    setIsDarkMode((previous) => {
-      const next = !previous;
-      storeTheme(next);
-      return next;
-    });
-  };
+  const change = useCallback(
+    (next: boolean) => {
+      const request = ++requests.current;
+      if (!beforeChange) {
+        setIsDarkMode(next);
+        return;
+      }
+      const giveUp = new Promise((resolve) => window.setTimeout(resolve, THEME_WAIT_MS));
+      void Promise.race([beforeChange(next), giveUp])
+        .catch(() => undefined)
+        .then(() => {
+          if (request === requests.current) setIsDarkMode(next);
+        });
+    },
+    [beforeChange],
+  );
+
+  // With no saved choice the system setting decides, so follow it when it changes.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const system = window.matchMedia('(prefers-color-scheme: light)');
+    const follow = () => change(resolveTheme());
+    system.addEventListener('change', follow);
+    return () => system.removeEventListener('change', follow);
+  }, [change]);
+
+  const toggleDarkMode = useCallback(() => {
+    const next = !isDarkMode;
+    storeTheme(next);
+    change(next);
+  }, [isDarkMode, change]);
 
   return { isDarkMode, toggleDarkMode };
 }

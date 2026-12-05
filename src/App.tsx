@@ -14,6 +14,7 @@ import { openCookieSettings } from './consent/cookieChoice';
 import { EARLY_ACCESS_NOTE, SHOP_EARLY_ACCESS_PATH } from './earlyAccess/logic';
 import { AppleMark, GooglePlayMark } from './components/BrandMarks';
 import { HeroPhone, StillPhone } from './components/AppPhone';
+import { prepareTheme } from './components/captures';
 import { APP_SCREENS } from './components/appScreens';
 
 const NAV_LINKS = [
@@ -103,10 +104,12 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
 
           {/* Dark Mode Toggle */}
           <button
+            type="button"
             onClick={toggleDarkMode}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             className={`p-2 rounded-full relative border transition duration-500 ${isScrolled ? 'bg-white/80 dark:bg-black/60 backdrop-blur-md border-black/10 dark:border-white/10' : 'bg-transparent border-transparent backdrop-blur-none'}`}
           >
-            {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+            {isDarkMode ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
           </button>
           {/* Mobile Hamburger Button */}
           <button
@@ -149,8 +152,19 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
 
 function HeroSection({ isDarkMode, revealed, arrived }: { isDarkMode?: boolean, revealed: boolean, arrived: boolean }) {
   const reduceMotion = useReducedMotion();
+  // The hero's ongoing motion: the phone's tour, the wordmark's copies, the
+  // animated map and the arrow. Until the visitor chooses, it plays unless
+  // they asked for reduced motion; the pause button by the phone stops all of it.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const playing = choice ?? !reduceMotion;
   return (
-    <section id="hero" className="relative z-10 overflow-hidden bg-map bg-cover bg-center" style={{ backgroundImage: `url(${isDarkMode ? "/Dark_route_animation.gif" : "/Light-lights-route-animation.gif"})` }}>
+    // The section's own background is a still frame of the map. The animation
+    // goes over it only while the hero is playing, so it is never fetched
+    // under reduced motion and stops with the pause button.
+    <section id="hero" className="relative z-10 overflow-hidden bg-map bg-cover bg-center" style={{ backgroundImage: `url(${isDarkMode ? "/hero-map-dark.webp" : "/hero-map-light.webp"})` }}>
+      {playing && (
+        <div aria-hidden="true" className="absolute inset-0 z-0 bg-map bg-cover bg-center pointer-events-none" style={{ backgroundImage: `url(${isDarkMode ? "/Dark_route_animation.gif" : "/Light-lights-route-animation.gif"})` }} />
+      )}
       <div className="absolute inset-0 bg-white/60 dark:bg-black/40 backdrop-blur-sm dark:backdrop-blur-[3px] z-0 pointer-events-none" />
 
       {/* One centred column on small screens; from lg the copy sits beside the phone, which fits the first screen whole. */}
@@ -231,8 +245,8 @@ function HeroSection({ isDarkMode, revealed, arrived }: { isDarkMode?: boolean, 
                 aria-label="Scroll to Features"
                 className="mt-6 hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--color-primary)]/50 bg-white/70 text-[var(--color-primary)] backdrop-blur-md dark:bg-black/50 lg:flex"
                 initial={{ opacity: 0 }}
-                animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, 6, 0] }}
-                transition={{ opacity: { duration: 0.4 }, y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: 0.6 } }}
+                animate={playing ? { opacity: 1, y: [0, 6, 0] } : { opacity: 1, y: 0 }}
+                transition={playing ? { opacity: { duration: 0.4 }, y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: 0.6 } } : { duration: 0.2 }}
               >
                 <ChevronDown size={18} />
               </motion.a>
@@ -242,7 +256,7 @@ function HeroSection({ isDarkMode, revealed, arrived }: { isDarkMode?: boolean, 
 
         {/* The real client app in front of the GRIDGO wordmark, stepping through the headline: Design. Tap. Print. */}
         <div className="mt-7 flex w-full justify-center lg:mt-0 lg:w-auto lg:shrink-0">
-          <HeroPhone revealed={revealed} arrived={arrived} dark={Boolean(isDarkMode)} />
+          <HeroPhone revealed={revealed} arrived={arrived} dark={Boolean(isDarkMode)} playing={playing} onPlayingChange={setChoice} />
         </div>
       </div>
     </section>
@@ -795,7 +809,8 @@ function App() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
   const [navReady, setNavReady] = useState(false);
-  const { isDarkMode, toggleDarkMode } = useTheme();
+  // The page changes theme once its phones have the other theme's screen ready, so they change together.
+  const { isDarkMode, toggleDarkMode } = useTheme(prepareTheme);
   const skipOpener = useRef<(() => void) | null>(null);
   const showHero = useCallback(() => setHeroReady(true), []);
   const showNav = useCallback(() => setNavReady(true), []);
