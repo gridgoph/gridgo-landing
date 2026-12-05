@@ -8,10 +8,10 @@ out and never write into it.
 
 ## Stack
 
-Vite + React 19 + TypeScript + Tailwind v4, with `framer-motion` for entrances
-and `@react-three/fiber` + `drei` + `three` for the fixed 3D layer. Routing is
-`react-router-dom`. See `package.json` for the commands; `npm test` runs the
-check scripts under `scripts/`.
+Vite + React 19 + TypeScript + Tailwind v4, with `framer-motion` for entrances;
+the hero phone is CSS around real app captures (`src/components/AppPhone.tsx`).
+Routing is `react-router-dom`. See `package.json` for the commands; `npm test`
+runs the check scripts under `scripts/`.
 
 Routes are in `src/AppRoutes.tsx` (chunks in `src/routes.tsx`): `/` (landing),
 `/support`, `/download`, `/tutorials` (`/walkthroughs` redirects there), `/desk`
@@ -83,11 +83,6 @@ retention rule changes, update the page and both dates in
   hash *changing*, not on navigation type, or nav anchors silently do nothing.
   Leave `history.scrollRestoration` alone — taking it over by hand measured
   worse than the browser on every case that mattered.
-- **The 3D is decorative and must fail silently.** drei's `Environment` pulls
-  its HDR from a CDN that is sometimes slow, blocked or down. The boundary in
-  `PhoneScene` used to render the raw error in an absolutely-positioned red
-  div, which showed visitors a stack trace *and* scrolled the whole site
-  sideways on a phone. It returns `null` now.
 - **localStorage can throw.** Private windows and webviews deny it outright, and
   reading it during render takes the whole page down. `useTheme` catches both
   directions.
@@ -105,12 +100,8 @@ retention rule changes, update the page and both dates in
   it again, clear `gridgo-opener-played`. Anything that means "go to the hero"
   while it is up (logo, back-to-top) must call the skip that `App` gets through
   `onSkipReady`, because scrolling to 0 lands back on the yellow field.
-- **The hero depends on third-party origins** (`raw.githack.com`,
-  `cdn.jsdelivr.net` for drei's environment map and troika's font, plus the
-  How it Works YouTube walkthroughs). If they are blocked the scene degrades
-  rather than failing.
-- Software WebGL takes ~1s to first paint. Browser checks need a real settle
-  wait or they screenshot a black page and call it a pass.
+- **The landing's third-party origins** are Google Fonts and the How it Works
+  YouTube walkthroughs; `/privacy` names them, so change it if you add one.
 - **The hero assets are heavy** — the two route-animation GIFs are ~40 MB
   together, which is most of the 73 MB image. They are the captain's artwork;
   do not re-encode them without asking, but know that is where the weight is.

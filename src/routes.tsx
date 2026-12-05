@@ -2,8 +2,9 @@ import { lazy } from 'react'
 
 /**
  * /download is the only way to install GRIDGO, and it is reached on a phone on
- * mobile data. Splitting the routes keeps three.js — which only the landing
- * route uses — out of the critical path for /download, /support and /desk.
+ * mobile data. Splitting the routes keeps the landing page's motion and media —
+ * which only the landing route uses — out of the critical path for /download,
+ * /support and /desk.
  */
 export const LandingRoute = lazy(() => import('./App'))
 
