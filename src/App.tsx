@@ -15,6 +15,8 @@ import { EARLY_ACCESS_NOTE, SHOP_EARLY_ACCESS_PATH } from './earlyAccess/logic';
 import { AppleMark, GooglePlayMark } from './components/BrandMarks';
 import { HeroPhone, StillPhone } from './components/AppPhone';
 import { prepareTheme } from './components/captures';
+import { heroMoving } from './components/heroMotion';
+import { usePageVisible } from './utils/usePageVisible';
 import { APP_SCREENS } from './components/appScreens';
 
 const NAV_LINKS = [
@@ -157,12 +159,24 @@ function HeroSection({ isDarkMode, revealed, arrived }: { isDarkMode?: boolean, 
   // they asked for reduced motion; the pause button by the phone stops all of it.
   const [choice, setChoice] = useState<boolean | null>(null);
   const playing = choice ?? !reduceMotion;
+  // Nothing loops where nobody can see it: off screen and in a hidden tab the map and the arrow stop too.
+  const section = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(true);
+  const pageVisible = usePageVisible();
+  useEffect(() => {
+    const node = section.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const moving = heroMoving({ playing, inView, pageVisible });
   return (
     // The section's own background is a still frame of the map. The animation
-    // goes over it only while the hero is playing, so it is never fetched
-    // under reduced motion and stops with the pause button.
-    <section id="hero" className="relative z-10 overflow-hidden bg-map bg-cover bg-center" style={{ backgroundImage: `url(${isDarkMode ? "/hero-map-dark.webp" : "/hero-map-light.webp"})` }}>
-      {playing && (
+    // goes over it only while the hero is moving, so it is never fetched
+    // under reduced motion and stops with the pause button, off screen and in a hidden tab.
+    <section ref={section} id="hero" className="relative z-10 overflow-hidden bg-map bg-cover bg-center" style={{ backgroundImage: `url(${isDarkMode ? "/hero-map-dark.webp" : "/hero-map-light.webp"})` }}>
+      {moving && (
         <div aria-hidden="true" className="absolute inset-0 z-0 bg-map bg-cover bg-center pointer-events-none" style={{ backgroundImage: `url(${isDarkMode ? "/Dark_route_animation.gif" : "/Light-lights-route-animation.gif"})` }} />
       )}
       <div className="absolute inset-0 bg-white/60 dark:bg-black/40 backdrop-blur-sm dark:backdrop-blur-[3px] z-0 pointer-events-none" />
@@ -245,8 +259,8 @@ function HeroSection({ isDarkMode, revealed, arrived }: { isDarkMode?: boolean, 
                 aria-label="Scroll to Features"
                 className="mt-6 hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--color-primary)]/50 bg-white/70 text-[var(--color-primary)] backdrop-blur-md dark:bg-black/50 lg:flex"
                 initial={{ opacity: 0 }}
-                animate={playing ? { opacity: 1, y: [0, 6, 0] } : { opacity: 1, y: 0 }}
-                transition={playing ? { opacity: { duration: 0.4 }, y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: 0.6 } } : { duration: 0.2 }}
+                animate={moving ? { opacity: 1, y: [0, 6, 0] } : { opacity: 1, y: 0 }}
+                transition={moving ? { opacity: { duration: 0.4 }, y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: 0.6 } } : { duration: 0.2 }}
               >
                 <ChevronDown size={18} />
               </motion.a>

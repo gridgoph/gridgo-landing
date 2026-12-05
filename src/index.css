@@ -271,6 +271,28 @@ body {
   animation-fill-mode: both;
 }
 
+/* A step that was asked for and is still loading. The delay keeps a quick load from flickering. */
+@keyframes hero-step-pending {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+.hero-step-pending {
+  opacity: 0;
+  animation: hero-step-pending 0.7s ease-in-out 0.25s infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-step-pending {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
 /*
  * The hero's stage (src/components/AppPhone.tsx): the phone, and the GRIDGO
  * wordmark behind its top edge.

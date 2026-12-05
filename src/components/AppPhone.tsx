@@ -4,6 +4,8 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion
 import { Pause, Play } from 'lucide-react';
 import { APP_SCREENS, screenAlt, screenSrc, type AppScreen } from './appScreens';
 import { addPresenter, captureReady, prepareCapture } from './captures';
+import { afterFailedLoad, heroMoving, tourState } from './heroMotion';
+import { usePageVisible } from '../utils/usePageVisible';
 import { WORDMARK } from './wordmarkPaths';
 
 /**
@@ -45,18 +47,27 @@ type Shot = { step: number; dark: boolean };
  * ahead without it, `inTheme` is false and the phone shows its placeholder in
  * the page's theme until the capture is there: never the other theme's screen.
  */
-function usePresented(step: number, dark: boolean, screens: readonly AppScreen[], frame: RefObject<HTMLElement | null>): Shot & { inTheme: boolean } {
+function usePresented(
+  step: number,
+  dark: boolean,
+  screens: readonly AppScreen[],
+  frame: RefObject<HTMLElement | null>,
+  /** Told when the capture asked for could not be loaded: the step asked for, and the one still on screen. */
+  onFailed?: (requested: number, presented: number) => void,
+): Shot & { inTheme: boolean } {
   const [shown, setShown] = useState<Shot>({ step, dark });
   useEffect(() => {
     if (shown.step === step && shown.dark === dark) return;
     let live = true;
     void prepareCapture(screenSrc(screens[step], dark)).then((ok) => {
-      if (live && ok) setShown({ step, dark });
+      if (!live) return;
+      if (ok) setShown({ step, dark });
+      else onFailed?.(step, shown.step);
     });
     return () => {
       live = false;
     };
-  }, [step, dark, shown, screens]);
+  }, [step, dark, shown, screens, onFailed]);
 
   useEffect(
     () =>
@@ -302,8 +313,11 @@ const ENTRANCE = { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
  * the first view fetches one image.
  *
  * The phone presents a step, and a theme, only once that capture is decoded
- * (usePresented): a slow or failed step leaves the last screen up, the step's
- * timer waits for it, and the page changes theme together with the phone.
+ * (usePresented): a slow or failed step leaves the last screen up, and the
+ * page changes theme together with the phone. The rail marks the step that is
+ * on screen, shows a step that is still loading as busy, and says so on a step
+ * that failed; the step timer waits for a loaded screen in the page's theme
+ * (./heroMotion).
  *
  * `playing` belongs to the hero section, because the pause button stops all
  * of the hero's ongoing motion, not only this tour: the wordmark's copies
@@ -333,13 +347,23 @@ export function HeroPhone({
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
   const [wanted, setWanted] = useState(() => typeof IntersectionObserver === 'undefined');
   const [stageInView, setStageInView] = useState(true);
-  const [tabVisible, setTabVisible] = useState(true);
+  const pageVisible = usePageVisible();
+  // A step whose capture could not be loaded, until it loads or another is picked.
+  const [failedStep, setFailedStep] = useState<number | null>(null);
+  // Counts failed loads, so the step on screen gets a fresh timer after one.
+  const [lap, setLap] = useState(0);
   // No timer runs over a blank phone: the tour waits for the first screen.
   const [firstLoaded, setFirstLoaded] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const screenId = useId();
-  const shown = usePresented(active, dark, STEP_SCREENS, screen);
+  const onLoadFailed = useCallback((requested: number, presented: number) => {
+    const next = afterFailedLoad(requested, presented);
+    setActive(next.requested);
+    setFailedStep(next.failed);
+    setLap((n) => n + 1);
+  }, []);
+  const shown = usePresented(active, dark, STEP_SCREENS, screen, onLoadFailed);
 
   // Watch the app screen itself, not the controls, and use how much of it shows.
   useEffect(() => {
@@ -364,12 +388,6 @@ export function HeroPhone({
     const observer = new IntersectionObserver(([entry]) => setStageInView(entry.isIntersecting));
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const onVisibility = () => setTabVisible(document.visibilityState === 'visible');
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
   // 0 at the top of the page, 1 once the hero has retreated; eased so it starts slowly.
@@ -398,8 +416,9 @@ export function HeroPhone({
   const phoneY = useTransform(retreat, (t) => t * -28);
 
   const advance = useCallback(() => setActive((i) => (i + 1) % STEPS.length), []);
-  // The step's time starts once its screen is the one showing.
-  const running = revealed && firstLoaded && playing && inView && tabVisible && shown.step === active;
+  // The rail follows what the phone shows, and a step's time runs only over a screen that is really there.
+  const tour = tourState({ requested: active, presented: shown.step, inTheme: shown.inTheme, revealed, firstLoaded, playing, screenInView: inView, pageVisible });
+  const failed = failedStep === shown.step ? null : failedStep;
 
   return (
     <div ref={stage} className="hero-stage relative flex w-full flex-col items-center lg:w-auto lg:flex-row lg:gap-8">
@@ -413,7 +432,7 @@ export function HeroPhone({
               transition={reduceMotion ? { duration: 0 } : ENTRANCE}
               className="origin-bottom"
             >
-              <HeroWordmark live={arrived && playing && stageInView && tabVisible} />
+              <HeroWordmark live={arrived && heroMoving({ playing, inView: stageInView, pageVisible })} />
             </motion.div>
           </motion.div>
         </div>
@@ -454,15 +473,18 @@ export function HeroPhone({
         aria-label="App tour"
       >
         {STEPS.map((step, i) => {
-          const current = i === active;
+          const current = i === tour.selected;
+          const pending = i === tour.pending;
           return (
             <button
               key={step.word}
               type="button"
               aria-pressed={current}
+              aria-busy={pending || undefined}
               aria-controls={screenId}
               onClick={() => {
                 setActive(i);
+                setFailedStep(null);
                 onPlayingChange(false);
                 setWanted(true);
               }}
@@ -471,18 +493,20 @@ export function HeroPhone({
               <span className={`relative mb-2.5 block h-[3px] w-full overflow-hidden rounded-full transition-colors ${current ? 'bg-black/25 dark:bg-white/30' : 'bg-black/15 group-hover:bg-black/30 dark:bg-white/20 dark:group-hover:bg-white/40'}`}>
                 {current && (
                   <span
-                    key={`${active}-${playing}`}
+                    key={`${tour.selected}-${playing}-${lap}`}
                     className={`absolute inset-0 origin-left rounded-full bg-[var(--color-primary)] ${playing ? 'hero-step-fill' : ''}`}
-                    style={playing ? { animationDuration: `${STEP_MS}ms`, animationPlayState: running ? 'running' : 'paused' } : undefined}
+                    style={playing ? { animationDuration: `${STEP_MS}ms`, animationPlayState: tour.running ? 'running' : 'paused' } : undefined}
                     onAnimationEnd={advance}
                   />
                 )}
+                {/* Asked for and still loading: the bar breathes until the screen arrives. */}
+                {pending && <span className="hero-step-pending absolute inset-0 rounded-full bg-[var(--color-primary)]" />}
               </span>
               <span className={`text-[15px] font-bold leading-tight transition-colors lg:text-lg ${current ? 'text-black dark:text-white' : 'text-gray-600 group-hover:text-black dark:text-gray-400 dark:group-hover:text-white'}`}>
                 {step.word}
               </span>
               <span className={`mt-0.5 text-[12px] leading-snug transition-colors lg:text-[13px] ${current ? 'text-gray-800 dark:text-gray-200' : 'text-gray-600 dark:text-gray-400'}`}>
-                {step.caption}
+                {i === failed ? 'Didn’t load. Try again.' : step.caption}
               </span>
             </button>
           );
@@ -495,6 +519,9 @@ export function HeroPhone({
         >
           {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
         </button>
+        <p role="status" className="sr-only">
+          {failed === null ? '' : `The ${STEPS[failed].word} screen did not load.`}
+        </p>
       </motion.div>
     </div>
   );
