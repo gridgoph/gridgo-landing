@@ -9,7 +9,9 @@ out and never write into it.
 ## Stack
 
 Vite + React 19 + TypeScript + Tailwind v4, with `framer-motion` for entrances;
-the hero phone is CSS around real app captures (`src/components/AppPhone.tsx`).
+the phone is a three.js model built in code around real app captures
+(`src/components/phone3d`), with stills in `public/hero-phone` for phones,
+reduced motion and before the scene loads.
 Routing is `react-router-dom`. See `package.json` for the commands; `npm test`
 runs the check scripts under `scripts/`.
 

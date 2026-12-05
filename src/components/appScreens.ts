@@ -3,8 +3,10 @@
  *
  * Each is the app area (390 x 790 pt) of a capture from the gridgo-assets
  * hub, saved at 2x as WebP, once in the app's light theme and once in its
- * dark theme. The phone shows whichever matches the page. Design and upload
- * are the same screen in both; tracking is not yet (see `darkAlt`).
+ * dark theme. The phone shows whichever matches the page: the first at the
+ * top of the page, the second where it lands beside Beta Access. The first is
+ * the same screen in both themes; tracking is not yet (see `darkAlt`). The
+ * phone itself, and how a capture becomes its display, is src/components/phone3d.
  *
  * Public page rules: these screens must never show a price, fee, peso amount
  * or total, nor a real person's details. Look at a new capture for both before
@@ -23,11 +25,6 @@ export const APP_SCREENS = {
     light: '/app-screens/client-design.webp',
     dark: '/app-screens/client-design-dark.webp',
     alt: 'The GRIDGO app asking “What are you printing?”, with print categories to pick from, such as marketing collateral and corporate merchandise.',
-  },
-  upload: {
-    light: '/app-screens/client-upload.webp',
-    dark: '/app-screens/client-upload-dark.webp',
-    alt: 'The GRIDGO app’s artwork step: an Upload from phone button for the file you want printed.',
   },
   track: {
     light: '/app-screens/client-track.webp',
