@@ -14,6 +14,7 @@ import {
 import { createPhone, PHONE_UNITS } from './phoneModel';
 import { bakeStudio } from './studio';
 import { drawScreen, loadCapture, screenTexture } from './screenTexture';
+import { createScreens } from './screens.ts';
 import { BETA_RAISE, BETA_REST, CAMERA_PHONE_HEIGHTS, HERO_REST, heroStageInSprite, POSE_ORDER, SPRITE_PHONE, type Home, type Pose } from './journey.ts';
 
 /**
@@ -171,38 +172,14 @@ export function createStage(options: StageOptions): Stage & {
     pool.renderOrder = -1;
     scene.add(pool);
 
-    const textures = new Map<string, Texture>();
-    undo.push(() => {
-      for (const texture of textures.values()) texture.dispose();
-      textures.clear();
+    // One texture for each home and theme. A capture that fails to load, or to upload, leaves nothing behind.
+    const anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const screens = createScreens<Texture>({
+      make: (home, dark) => loadCapture(dark ? options.screens[home].dark : options.screens[home].light).then((image) => screenTexture(drawScreen(image, dark), anisotropy)),
+      upload: (texture) => renderer.initTexture(texture),
+      release: (texture) => texture.dispose(),
     });
-    const pending = new Map<string, Promise<boolean>>();
-    const key = (home: Home, dark: boolean) => `${home}|${dark ? 'dark' : 'light'}`;
-
-    const load = (home: Home, dark: boolean): Promise<boolean> => {
-      const id = key(home, dark);
-      if (textures.has(id)) return Promise.resolve(true);
-      let waiting = pending.get(id);
-      if (!waiting) {
-        const src = dark ? options.screens[home].dark : options.screens[home].light;
-        waiting = loadCapture(src)
-          .then((image) => {
-            if (disposed) return false;
-            const texture = screenTexture(drawScreen(image, dark), renderer.capabilities.getMaxAnisotropy());
-            // Uploaded now, so the first frame that shows it does not wait for it.
-            renderer.initTexture(texture);
-            textures.set(id, texture);
-            return true;
-          })
-          .catch(() => false)
-          .finally(() => {
-            // Forgotten either way: a screen that failed is fetched afresh the next time it is asked for.
-            pending.delete(id);
-          });
-        pending.set(id, waiting);
-      }
-      return waiting;
-    };
+    undo.push(() => screens.dispose());
 
     let framed: Home | null = null;
     /** Points the camera at a home's part of the sprite: the top of it for the hero, all of it for Beta Access. */
@@ -224,7 +201,7 @@ export function createStage(options: StageOptions): Stage & {
 
     const draw = (view: StageView): boolean => {
       if (disposed) return false;
-      const texture = textures.get(key(view.home, view.dark));
+      const texture = screens.get(view.home, view.dark);
       if (!texture) return false;
       frame(view.home);
       phone.setScreen(texture);
@@ -237,8 +214,8 @@ export function createStage(options: StageOptions): Stage & {
 
     return Object.assign(stage, {
       canvas,
-      ready: (home: Home, dark: boolean) => !disposed && textures.has(key(home, dark)),
-      load,
+      ready: (home: Home, dark: boolean) => !disposed && screens.get(home, dark) !== undefined,
+      load: screens.load,
       setSize(width: number, height: number, pixelRatio: number) {
         renderer.setPixelRatio(pixelRatio);
         renderer.setSize(width, height, false);
@@ -248,7 +225,7 @@ export function createStage(options: StageOptions): Stage & {
       draw,
       dispose,
       async still(home: Home, dark: boolean, pixels: number, type = 'image/webp', quality = 0.92, pose?: Pose) {
-        if (!(await load(home, dark))) throw new Error(`The ${home} screen could not be loaded.`);
+        if (!(await screens.load(home, dark))) throw new Error(`The ${home} screen could not be loaded.`);
         const view = home === 'hero' ? heroStageInSprite() : { width: 1, height: 1 };
         renderer.setPixelRatio(1);
         renderer.setSize(pixels, Math.round((pixels * view.height) / view.width), false);

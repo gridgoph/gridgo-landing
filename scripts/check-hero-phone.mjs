@@ -56,7 +56,7 @@ const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest(
 // picture of all of that, so when any of it changes the stills are stale even
 // though their own bytes are not. Render them again, then record the value
 // this check prints. (Comments and spacing do not count.)
-const STILLS_MADE_FROM = 'b642bfd282db7af7c911e0b3362e212ce3cf652e8712818c76cb660e23c0f2e3';
+const STILLS_MADE_FROM = '1a3c6914c43a33dc748333acaa92c7ae255888ae6f736f6678aaff849f2a512a';
 
 const screens = read('src/components/appScreens.ts');
 const lights = [...screens.matchAll(/light:\s*'([^']+)'/g)].map((m) => m[1]);
@@ -141,7 +141,7 @@ assert(!/from 'three'|phone3d\/(engine|live|stage)/.test(app), 'App must not imp
 const stage = scene['stage.ts'];
 assert(/failIfMajorPerformanceCaveat: !options\.allowSoftware/.test(stage), 'A software renderer should get the stills, not a slow scene.');
 assert(/allowSoftware: import\.meta\.env\.DEV && /.test(journeyView), 'Software rendering may only be allowed in development.');
-assert(/const texture = textures\.get\(key\(view\.home, view\.dark\)\);\s*if \(!texture\) return false;/.test(stage), 'The stage must refuse to draw a home whose screen for that theme is not ready: no blank display, no other theme.');
+assert(/const texture = screens\.get\(view\.home, view\.dark\);\s*if \(!texture\) return false;/.test(stage), 'The stage must refuse to draw a home whose screen for that theme is not ready: no blank display, no other theme.');
 assert(/\} catch \(error\) \{\s*dispose\(\);\s*throw error;\s*\}/.test(stage) && /undo\.push\(\(\) => renderer\.dispose\(\)\);/.test(stage), 'A stage that fails half way through setting up should let go of what it had allocated.');
 assert(/addEventListener\('webglcontextlost', onContextLost\)/.test(stage) && /stage\.onLost\?\.\(\)/.test(stage), 'A lost GPU should be passed on to the engine.');
 assert(/\} finally \{\s*generator\?\.dispose\(\);/.test(scene['studio.ts']), 'The studio bake should let its room and generator go whether or not it works.');

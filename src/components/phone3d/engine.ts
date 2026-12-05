@@ -16,7 +16,10 @@ import type { Stage } from './stage.ts';
  * - The canvas is shown only once a frame has been drawn with the right
  *   screen for the page's theme. Until then, and whenever that screen is
  *   missing or fails to load, the still keeps its place. A failed screen is
- *   asked for again the next time it is needed.
+ *   asked for again the next time it is needed. At no moment is a slot left
+ *   with neither: a still gives way in the same step that puts the frame on
+ *   the canvas, never on the strength of a screen having loaded, and a change
+ *   of theme redraws the canvas in the same step or hides it.
  * - A frame is drawn only while the phone can be seen in a visible tab, and
  *   only when something changed or the phone is drifting. Nothing runs on a
  *   timer.
@@ -30,7 +33,11 @@ import type { Stage } from './stage.ts';
 export type Cover = {
   /** The canvas is in the hero, showing a frame with the right screen: the hero still is under it. */
   hero: boolean;
-  /** The live phone has the Beta slot, wherever on its flight it is: the Beta still stays out of the way. */
+  /**
+   * The live phone has the Beta slot: it is drawn there, or it is somewhere
+   * on its flight and the slot is meant to be empty until it lands. The Beta
+   * still stays out of the way.
+   */
   beta: boolean;
 };
 
@@ -84,6 +91,12 @@ export class PhoneEngine {
   private home: Home | null = null;
   /** The canvas is visible, holding a frame drawn with the right screen. */
   private shown = false;
+  /**
+   * The live phone has the Beta slot (see Cover). Decided in a frame, from
+   * what that frame did: never because a screen finished loading, so the
+   * still is not taken away before there is a phone to put in its place.
+   */
+  private taken = false;
   private cover: Cover = { hero: false, beta: false };
   private frame = 0;
   private last = 0;
@@ -145,13 +158,31 @@ export class PhoneEngine {
     return Promise.all([this.request('hero', dark), this.request('beta', dark)]);
   }
 
+  /**
+   * The page has changed theme. The canvas holds a frame in the old one, which
+   * must not be seen on the new page: it is redrawn here and now, or hidden so
+   * the still stands in until a frame can be drawn.
+   */
   setTheme(dark: boolean) {
     if (dark === this.dark || this.disposed) return;
+    const { stage } = this.options;
     this.dark = dark;
     this.dirty = true;
-    // The canvas holds a frame in the other theme. If this theme's screen is not ready, the still stands in until it is.
-    if (this.home && !this.options.stage.ready(this.home, dark)) this.hide();
-    else this.report();
+    if (!stage.ready('beta', dark)) this.taken = false;
+    if (this.shown && this.home) {
+      if (stage.ready(this.home, dark) && this.inView(this.home)) {
+        try {
+          this.draw(this.home, this.home === 'hero' ? 0 : this.landed);
+        } catch {
+          this.fail();
+          return;
+        }
+      } else {
+        this.hide();
+      }
+    } else {
+      this.report();
+    }
     void this.request('hero');
     void this.request('beta');
     this.wake();
@@ -180,6 +211,7 @@ export class PhoneEngine {
     for (const observer of this.observers) observer.disconnect();
     this.options.stage.onLost = null;
     this.shown = false;
+    this.taken = false;
     this.report();
     this.options.stage.dispose();
   }
@@ -228,7 +260,11 @@ export class PhoneEngine {
     this.frame = requestAnimationFrame(this.tick);
   };
 
-  /** Asks the stage for a screen. When it arrives a frame is drawn, moving or not, playing or paused. */
+  /**
+   * Asks the stage for a screen. When it arrives a frame is asked for, moving
+   * or not, playing or paused. Nothing else changes until that frame: the
+   * still keeps its place until the phone has been drawn with the new screen.
+   */
   private request(home: Home, dark = this.dark): Promise<boolean> {
     const { stage } = this.options;
     if (this.disposed) return Promise.resolve(false);
@@ -243,7 +279,6 @@ export class PhoneEngine {
         this.loading.delete(id);
         if (ok && !this.disposed) {
           this.dirty = true;
-          this.report();
           this.wake();
         }
         return ok;
@@ -262,25 +297,30 @@ export class PhoneEngine {
   private report() {
     const next: Cover = {
       hero: this.shown && this.home === 'hero',
-      beta: !this.disposed && this.options.stage.ready('beta', this.dark),
+      beta: !this.disposed && this.taken && this.options.stage.ready('beta', this.dark),
     };
     if (next.hero === this.cover.hero && next.beta === this.cover.beta) return;
     this.cover = next;
     this.options.onCover(next);
   }
 
+  /** Takes the canvas out of sight and gives its slot back to the still. */
   private hide() {
     if (this.shown) {
       this.options.stage.canvas.style.visibility = 'hidden';
       this.shown = false;
     }
+    if (this.home === 'beta') this.taken = false;
     this.report();
   }
 
   /** Moves the canvas to a home. It stays hidden there until a frame has been drawn for it. */
   private mount(home: Home) {
     if (this.home === home) return;
-    this.hide();
+    if (this.shown) {
+      this.options.stage.canvas.style.visibility = 'hidden';
+      this.shown = false;
+    }
     this.home = home;
     const { canvas } = this.options.stage;
     canvas.style.transform = '';
@@ -308,7 +348,14 @@ export class PhoneEngine {
       this.options.stage.canvas.style.visibility = 'visible';
       this.shown = true;
     }
+    if (home === 'beta') this.taken = true;
     this.report();
+  }
+
+  /** Whether a frame drawn now for a home would be seen: the tab is visible, and for the hero some of its stage is in view. */
+  private inView(home: Home): boolean {
+    if (document.visibilityState !== 'visible') return false;
+    return home === 'beta' || this.heroSeen(this.options.hero.getBoundingClientRect());
   }
 
   /** The hero's stage is close enough to the screen for the canvas to belong in it. */
@@ -339,6 +386,7 @@ export class PhoneEngine {
       const home: Home = this.heroNear() ? 'hero' : 'beta';
       this.mount(home);
       again = home === 'hero' ? this.tickHero(seconds) : this.tickFlight(seconds);
+      this.report();
     } catch {
       this.fail();
       return;
@@ -350,6 +398,8 @@ export class PhoneEngine {
     const stage = this.options.hero.getBoundingClientRect();
     // The landing phone starts its next flight from the top, not from where it last was.
     this.t = 0;
+    // From up here the live phone will fly to its slot, which is out of sight: the slot is its own as soon as it has a screen for it.
+    this.taken = this.options.stage.ready('beta', this.dark);
     if (stage.width < 2 || stage.height < 2 || !this.heroSeen(stage)) {
       // Near enough for the canvas to be in place, but not in view: nothing is drawn until it is.
       this.snap = true;
@@ -402,11 +452,12 @@ export class PhoneEngine {
     const half = (side * path.scale) / 2;
     const onScreen = path.x + half > 0 && path.x - half < viewport.width && path.y + half > 0 && path.y - half < viewport.height;
     if (!onScreen) {
-      // Still on its way, or gone with the page: nothing to draw.
+      // Still on its way, or gone with the page: nothing to draw, and the slot is the live phone's to arrive in.
       if (this.shown) {
         stage.canvas.style.visibility = 'hidden';
         this.shown = false;
       }
+      this.taken = true;
       return !settled;
     }
 

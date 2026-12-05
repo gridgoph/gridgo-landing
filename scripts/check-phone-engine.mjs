@@ -9,13 +9,18 @@
  * - no frame reaches the canvas, and no still gives way, before the right
  *   screen for the page's theme is ready; a screen that arrives late is drawn
  *   even when motion is paused; a screen that fails is asked for again;
+ * - a still gives way in the same step that puts the phone on the canvas, so
+ *   between a screen loading and the next frame nothing is missing;
  * - nothing is drawn while the phone is out of view or the tab is hidden;
- * - a change of theme never shows the other theme's screen;
+ * - a change of theme never shows the other theme's screen, not even until
+ *   the next frame;
  * - a failure while drawing, or a lost GPU, lets everything go and hands the
  *   page back to its stills;
  * - the phone lands in its slot, in the pose its still shows.
  *
- * Also here: the media query the page follows for reduced motion, live.
+ * Also here: the screens the stage keeps (src/components/phone3d/screens.ts),
+ * with an upload that throws, and the media query the page follows for
+ * reduced motion, live.
  */
 import assert from 'node:assert/strict';
 
@@ -279,6 +284,55 @@ const shown = (t) => t.stage.canvas.style.visibility === 'visible';
   t.engine.dispose();
 }
 
+// 2c. The hand-off at Beta Access, both sides of it. The still gives way in
+// the step that draws the phone, not when its screen finishes loading: with
+// the next frame held back, the slot must not be left with neither.
+{
+  const t = setUp({ layout: AT_BETA, playing: false });
+  // Every time the page is told a still may go, the canvas must already be showing the phone.
+  const gaps = [];
+  const told = t.covers.push.bind(t.covers);
+  t.covers.push = (cover) => {
+    if (cover.beta && !shown(t)) gaps.push({ ...cover });
+    return told(cover);
+  };
+  t.engine.start();
+  run(3);
+  await t.stage.arrive('beta', false); // decoded; the browser has not run a frame yet
+  assert.equal(t.stage.draws.length, 0);
+  assert(!shown(t), 'No frame has run, so the canvas is still hidden.');
+  assert.equal(t.cover().beta, false, 'A screen finishing loading must not take the Beta still away: nothing has been drawn to stand in its place.');
+  // The tab is hidden before that frame can run, and stays hidden a while.
+  document.visibilityState = 'hidden';
+  page.document.fire('visibilitychange');
+  run(5);
+  assert(!shown(t) && t.cover().beta === false && t.stage.draws.length === 0, 'For as long as no frame is drawn, the still keeps the slot.');
+  document.visibilityState = 'visible';
+  page.document.fire('visibilitychange');
+  run();
+  assert.equal(t.stage.draws.length, 1);
+  assert(shown(t) && t.cover().beta, 'The first frame puts the phone on the canvas and only then lets the still go.');
+  assert.deepEqual(gaps, [], 'The still was let go before the canvas showed the phone.');
+  t.engine.dispose();
+
+  // The other side: coming down from the hero, the live phone flies in, so
+  // the slot is empty by design before it lands. The still must already be
+  // out of the way when the slot scrolls into view, or it would sit there
+  // and vanish as the phone arrives.
+  const f = setUp({ playing: false });
+  f.engine.start();
+  await f.stage.arrive('hero', false);
+  await f.stage.arrive('beta', false);
+  assert.equal(f.cover().beta, false, 'Not before a frame.');
+  run(2);
+  assert.equal(f.cover().beta, true, 'With its screen held and the slot out of sight, the live phone has the slot.');
+  f.moveTo(scrolled(7300)); // the flight has begun; the phone is still off screen, up and to the left
+  run();
+  assert(!shown(f) && f.cover().beta, 'While the phone is on its way the still stays out of the slot.');
+  assert(f.stage.draws.every((draw) => draw.home === 'hero'), 'and nothing is drawn for a phone that is off screen.');
+  f.engine.dispose();
+}
+
 // 3. Nothing is drawn out of view or in a hidden tab.
 {
   const t = setUp({ layout: scrolled(1360) }); // the stage's foot is 40 px above the top of the screen
@@ -360,14 +414,95 @@ const shown = (t) => t.stage.canvas.style.visibility === 'visible';
   assert.equal(t.stage.draws.at(-1).dark, true);
   assert(shown(t) && t.cover().hero);
   await t.stage.arrive('beta', true);
-  assert.deepEqual(t.cover(), { hero: true, beta: true });
-
-  // Back to light, whose screens are still held: straight over, in the next frame.
-  t.engine.setTheme(false);
-  assert.deepEqual(t.cover(), { hero: true, beta: true });
   run();
-  assert.equal(t.stage.draws.at(-1).dark, false, 'With the screen ready, a change of theme is drawn in the next frame.');
+  assert.deepEqual(t.cover(), { hero: true, beta: true });
   t.engine.dispose();
+}
+
+// 4b. With the new theme's screens already held, which is the usual case (the
+// page waits for them before it changes), the canvas never holds the old
+// theme's frame on the new page: not in the next frame, now.
+{
+  const visibleFrame = (t) => (shown(t) ? t.stage.draws.at(-1) : null);
+
+  // In the hero.
+  const t = setUp({ playing: false });
+  t.engine.start();
+  for (const dark of [false, true]) for (const home of ['hero', 'beta']) await t.stage.arrive(home, dark);
+  run(3);
+  assert.deepEqual(visibleFrame(t) && { home: visibleFrame(t).home, dark: visibleFrame(t).dark }, { home: 'hero', dark: false });
+  const reports = t.covers.length;
+  const pose = { ...t.stage.draws.at(-1).pose };
+  t.engine.setTheme(true); // the page commits to dark; no frame has run since
+  assert(visibleFrame(t), 'With the dark screen held, the phone should stay on the page through a change of theme.');
+  assert.equal(visibleFrame(t).dark, true, 'The moment the page turns dark the visible canvas must hold a dark frame, not wait for the next frame with a light one.');
+  assert.deepEqual(visibleFrame(t).pose, pose, 'The redrawn frame should be the same phone in the same pose.');
+  assert.deepEqual(t.cover(), { hero: true, beta: true }, 'Nothing should flicker back to a still when the screen is ready.');
+  assert(t.covers.slice(reports).every((cover) => cover.hero && cover.beta), 'Neither still should have been brought back on the way.');
+  t.engine.dispose();
+
+  // Landed at Beta Access, with its pool of light up.
+  const b = setUp({ layout: AT_BETA, playing: false, dark: true });
+  b.engine.start();
+  for (const dark of [false, true]) for (const home of ['hero', 'beta']) await b.stage.arrive(home, dark);
+  run(3);
+  assert.deepEqual({ home: visibleFrame(b).home, dark: visibleFrame(b).dark, landed: visibleFrame(b).landed }, { home: 'beta', dark: true, landed: 1 });
+  b.engine.setTheme(false);
+  assert.deepEqual({ home: visibleFrame(b).home, dark: visibleFrame(b).dark, landed: visibleFrame(b).landed }, { home: 'beta', dark: false, landed: 1 }, 'At Beta Access too, the frame on the canvas should change theme with the page, pool of light and all.');
+  assert.deepEqual(b.cover(), { hero: false, beta: true });
+  b.engine.dispose();
+
+  // Where a frame may not be drawn, the canvas is hidden and the still stands in, rather than the old frame staying.
+  const hidden = setUp({ playing: false });
+  hidden.engine.start();
+  for (const dark of [false, true]) for (const home of ['hero', 'beta']) await hidden.stage.arrive(home, dark);
+  run(3);
+  const before = hidden.stage.draws.length;
+  document.visibilityState = 'hidden';
+  page.document.fire('visibilitychange');
+  hidden.engine.setTheme(true);
+  assert.equal(hidden.stage.draws.length, before, 'A change of theme in a hidden tab should draw nothing.');
+  assert(!shown(hidden) && !hidden.cover().hero, 'and should leave the still, not the old theme\'s frame, in the hero.');
+  document.visibilityState = 'visible';
+  page.document.fire('visibilitychange');
+  run();
+  assert(shown(hidden) && hidden.stage.draws.at(-1).dark === true && hidden.cover().hero, 'Back in view, the phone is drawn in the new theme and takes over again.');
+  hidden.engine.dispose();
+
+  // The same at Beta Access: with the canvas hidden, the Beta still has the slot until the next frame.
+  const away = setUp({ layout: AT_BETA, playing: false });
+  away.engine.start();
+  for (const dark of [false, true]) for (const home of ['hero', 'beta']) await away.stage.arrive(home, dark);
+  run(3);
+  assert(shown(away) && away.cover().beta);
+  document.visibilityState = 'hidden';
+  page.document.fire('visibilitychange');
+  away.engine.setTheme(true);
+  assert(!shown(away), 'The landed phone\'s old frame should be hidden too.');
+  assert.equal(away.cover().beta, false, 'With the canvas hidden the Beta still must have its slot back, even though the new screen is held.');
+  document.visibilityState = 'visible';
+  page.document.fire('visibilitychange');
+  run();
+  assert(shown(away) && away.stage.draws.at(-1).dark === true && away.cover().beta, 'and the phone takes the slot again with its first frame in the new theme.');
+  assert.deepEqual(away.stage.draws.at(-1).pose, J.BETA_REST, 'in place, not flying in again.');
+  away.engine.dispose();
+
+  // The hero's stage has scrolled out of view with the canvas still in it.
+  const unseen = setUp({ playing: false });
+  unseen.engine.start();
+  for (const dark of [false, true]) for (const home of ['hero', 'beta']) await unseen.stage.arrive(home, dark);
+  run(3);
+  unseen.moveTo(scrolled(1360));
+  run(3);
+  const drawn = unseen.stage.draws.length;
+  unseen.engine.setTheme(true);
+  run(3);
+  assert.equal(unseen.stage.draws.length, drawn, 'A change of theme should not draw a phone that is out of view.');
+  assert(!shown(unseen), 'An unseen canvas holding the old theme\'s frame should be hidden, so it cannot scroll back into view like that.');
+  unseen.moveTo(AT_TOP);
+  run();
+  assert(shown(unseen) && unseen.stage.draws.at(-1).dark === true);
+  unseen.engine.dispose();
 }
 
 // 5. Failure lets everything go and hands the page back to its stills.
@@ -466,6 +601,62 @@ const shown = (t) => t.stage.canvas.style.visibility === 'visible';
   assert.deepEqual(t.stage.draws.at(-1).pose, J.heroPose(J.heroProgress(640, 680, 900)), 'Back in the hero the phone takes its pose at once, not easing out of the flight\'s.');
   assert.deepEqual(t.cover(), { hero: true, beta: true });
   t.engine.dispose();
+}
+
+// ── The screens the stage keeps ──────────────────────────────────────────────
+{
+  const { createScreens } = await import('../src/components/phone3d/screens.ts');
+  let made = 0;
+  let uploadFails = true;
+  const released = [];
+  const screens = createScreens({
+    make: async (home, dark) => ({ name: `${home}|${dark ? 'dark' : 'light'}`, serial: ++made }),
+    upload(screen) {
+      if (uploadFails) throw new Error('the GPU ran out of memory');
+      screen.uploaded = true;
+    },
+    release: (screen) => released.push(screen.serial),
+  });
+
+  // The upload throws after the screen has been made.
+  assert.equal(await screens.load('beta', false), false, 'A screen whose upload throws has not loaded.');
+  assert.deepEqual(released, [1], 'The screen made for a failed upload should be released there and then, once.');
+  assert.equal(screens.get('beta', false), undefined, 'and must not be kept as if it were ready.');
+
+  // Asking again starts afresh, and works once the GPU does.
+  uploadFails = false;
+  const again = screens.load('beta', false);
+  assert.equal(screens.load('beta', false), again, 'Two asks for the same screen while it loads should share one fetch.');
+  assert.equal(await again, true);
+  assert.equal(made, 2, 'A failed screen should be fetched afresh the next time it is asked for.');
+  assert(screens.get('beta', false).uploaded && screens.get('beta', false).serial === 2);
+  assert.equal(screens.get('beta', true), undefined, 'One theme\'s screen is not the other\'s.');
+  assert.equal(await screens.load('beta', false), true);
+  assert.equal(made, 2, 'A screen already held is not fetched again.');
+  assert.deepEqual(released, [1]);
+
+  // A fetch that fails outright.
+  const broken = createScreens({ make: () => Promise.reject(new Error('offline')), upload() {}, release: () => assert.fail('nothing was made') });
+  assert.equal(await broken.load('hero', true), false);
+
+  // Let go with one screen held and one still on its way.
+  let arrive;
+  const late = createScreens({
+    make: (home) => (home === 'hero' ? Promise.resolve({ serial: 10 }) : new Promise((resolve) => (arrive = () => resolve({ serial: 11 })))),
+    upload: (screen) => assert.notEqual(screen.serial, 11, 'A screen that arrives after the stage is let go should not be uploaded.'),
+    release: (screen) => released.push(screen.serial),
+  });
+  assert.equal(await late.load('hero', false), true);
+  const pending = late.load('beta', false);
+  late.dispose();
+  assert.deepEqual(released, [1, 10], 'Letting go should release the screens held.');
+  arrive();
+  assert.equal(await pending, false);
+  assert.deepEqual(released, [1, 10, 11], 'and the one that arrives afterwards, which nothing else will ever release.');
+  assert.equal(late.get('hero', false), undefined);
+  assert.equal(await late.load('hero', false), false, 'Nothing loads after letting go.');
+  late.dispose();
+  assert.deepEqual(released, [1, 10, 11], 'Letting go twice releases nothing twice.');
 }
 
 // ── Reduced motion, followed while the page is open ──────────────────────────
