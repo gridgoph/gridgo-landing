@@ -254,3 +254,192 @@ body {
     animation-name: cookie-fade;
   }
 }
+
+/* The hero phone's step bar fills over one screen's time; its end advances the tour (src/components/AppPhone.tsx). */
+@keyframes hero-step-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-step-fill {
+  animation-name: hero-step-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+/* A step that was asked for and is still loading. The delay keeps a quick load from flickering while the tour plays. */
+@keyframes hero-step-pending {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+.hero-step-pending {
+  opacity: 0;
+  animation: hero-step-pending 0.7s ease-in-out 0.25s infinite alternate;
+}
+
+/* Paused, off screen or in a hidden tab, the bar is a plain half-lit one. */
+.hero-step-pending[data-live='false'] {
+  animation: none;
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-step-pending {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/*
+ * The hero's stage (src/components/AppPhone.tsx): the phone, and the GRIDGO
+ * wordmark behind its top edge.
+ *
+ * --phone-w is the device's outer width; it is 2.09 times as tall. From lg the
+ * hero is two columns and the phone is sized from the viewport's height so the
+ * whole device fits the first screen under the nav.
+ */
+.hero-stage {
+  --phone-w: min(82vw, 340px);
+  /* The wordmark's width, as a share of the phone's. */
+  --wordmark-w: 114%;
+}
+
+@media (min-width: 640px) {
+  .hero-stage {
+    --wordmark-w: 190%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-stage {
+    --phone-w: clamp(250px, calc((100svh - 15.5rem) / 2.09), 360px);
+  }
+}
+
+.hero-stage-phone {
+  width: var(--phone-w);
+  /* Room for the part of the wordmark that stands above the phone. */
+  margin-top: calc(var(--phone-w) * var(--wordmark-rise, 0.19));
+}
+
+@media (min-width: 640px) {
+  .hero-stage-phone {
+    --wordmark-rise: 0.26;
+  }
+}
+
+.hero-stage-wordmark {
+  width: var(--wordmark-w);
+  /* Its foot stands behind the phone. */
+  translate: -50% 20%;
+}
+
+/*
+ * Below lg the phone starts under the fold, and the hero's own lockup is still
+ * on screen above it. The big wordmark waits until the phone has been seen,
+ * so one screen does not say GRIDGO twice over.
+ */
+@media (max-width: 1023.98px) {
+  .hero-stage-wordmark {
+    transition: opacity 0.7s ease, translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hero-stage-wordmark[data-held='true'] {
+    opacity: 0;
+    translate: -50% 45%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage-wordmark {
+    transition: none;
+  }
+}
+
+.hero-wordmark {
+  /* The copies' strongest opacity and their stroke, in the wordmark's own units (about a pixel as drawn). Light needs more of both over the pale map. */
+  --echo-peak: 0.95;
+  --echo-stroke: 13;
+}
+
+.dark .hero-wordmark {
+  --echo-peak: 0.6;
+  --echo-stroke: 10;
+}
+
+.hero-wordmark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/*
+ * Where the copies live: the wordmark's own box plus the room above it that
+ * they rise into. The mask ends at the top of the solid letters (30.5% down:
+ * 40% of room, then the 20 units above the caps in a 740-unit box), so a copy
+ * is seen only once it is above them and never crosses the letters.
+ */
+.hero-wordmark-echoes {
+  position: absolute;
+  inset: -40% 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 26%, transparent 30.5%);
+  mask-image: linear-gradient(to bottom, #000 26%, transparent 30.5%);
+}
+
+.hero-wordmark-echo {
+  position: absolute;
+  inset: auto 0 0;
+  opacity: 0;
+  fill: none;
+  stroke-width: var(--echo-stroke);
+  animation: hero-wordmark-echo linear infinite both;
+  will-change: transform, opacity;
+}
+
+.hero-wordmark[data-live='false'] .hero-wordmark-echo {
+  animation-play-state: paused;
+}
+
+/* Straight up by a third of the wordmark's height and gone: short enough to stay clear of the nav. */
+@keyframes hero-wordmark-echo {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  30% {
+    opacity: var(--echo-peak);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -34%, 0);
+  }
+}
+
+/* Still: the three copies stacked above the wordmark, each a step higher and fainter. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-wordmark-echo {
+    animation: none;
+    opacity: calc(var(--echo-peak) * 0.8);
+    transform: translate3d(0, -10%, 0);
+  }
+
+  .hero-wordmark-echo:nth-child(2) {
+    opacity: calc(var(--echo-peak) * 0.5);
+    transform: translate3d(0, -20%, 0);
+  }
+
+  .hero-wordmark-echo:nth-child(3) {
+    opacity: calc(var(--echo-peak) * 0.25);
+    transform: translate3d(0, -30%, 0);
+  }
+}
