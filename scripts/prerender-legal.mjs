@@ -26,11 +26,11 @@ assert(template.includes(EMPTY_ROOT), 'dist/index.html should have an empty #roo
 const escapeHtml = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// useTheme() defaults to dark and applies the class after hydration. Applying
-// it before first paint stops a dark-mode reader seeing the page flash white.
-// Without JavaScript the page simply stays light.
-const THEME_SCRIPT =
-  "<script>(function(){var d=document.documentElement;try{if(localStorage.getItem('theme')!=='light')d.classList.add('dark')}catch(e){d.classList.add('dark')}})()</script>";
+// dist/index.html already carries the inline script that sets the theme
+// before first paint (vite.config.ts), so these pages inherit it. Without
+// JavaScript the page simply stays light.
+assert(template.includes('data-theme-boot'), 'dist/index.html should carry the theme script these pages rely on.');
+assert(template.indexOf('<meta charset') > 0 && template.indexOf('<meta charset') < 1024, 'The theme script must leave <meta charset> within the first 1024 bytes.');
 
 const vite = await createServer({
   root,
@@ -50,7 +50,6 @@ try {
       `<title>${escapeHtml(page.title)}</title>`,
       `<meta name="description" content="${escapeHtml(page.description)}" />`,
       `<link rel="canonical" href="https://gridgo.talasora.com${page.path}" />`,
-      THEME_SCRIPT,
     ].join('\n  ');
     const html = template
       .replace(/<title>[^<]*<\/title>/, () => head)
