@@ -26,6 +26,18 @@ const themeBeforePaint = (): Plugin => ({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), themeBeforePaint()],
+  build: {
+    // The bundle carries other people's code (three.js, React and the rest),
+    // and their licences ask that the notice travels with it. This writes each
+    // one's full text into the site, and every script says where to find it.
+    // scripts/check-build-licences.mjs fails the build if either goes missing.
+    license: { fileName: 'third-party-licenses.txt' },
+    rolldownOptions: {
+      output: {
+        postBanner: '/* Licences of the bundled open-source software: /third-party-licenses.txt */',
+      },
+    },
+  },
   server: {
     host: '0.0.0.0',
     port: 5174,

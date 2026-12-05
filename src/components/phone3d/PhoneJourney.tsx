@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { APP_SCREENS, screenAlt } from '../appScreens';
+import { useMediaQuery } from '../../utils/useMediaQuery';
+import { APP_SCREENS } from '../appScreens';
 import { addPresenter, prepareCapture } from '../captures';
-import { HERO_STAGE } from './journey';
-import type { Home, PhoneEngine } from './engine';
+import { HERO_STAGE, type Home } from './journey';
+import type { Cover, PhoneEngine } from './engine';
 
 /**
  * The landing page's phone, from the hero to Beta Access.
@@ -12,10 +13,12 @@ import type { Home, PhoneEngine } from './engine';
  * from the same scene). They are the whole experience on a phone, under
  * reduced motion, without WebGL and if the 3D chunk fails to load.
  *
- * On a wider screen with motion allowed, the 3D scene (./engine, its own
- * chunk, three.js included) is fetched once the hero is up and the browser is
- * idle, so the headline and buttons never wait for it. It draws exactly what
- * the still shows, takes its place, and from then on answers the scroll.
+ * On a wider screen with motion allowed, the 3D scene (./live, its own chunk,
+ * three.js included) is fetched once the hero is up and the browser is idle,
+ * so the headline and buttons never wait for it. It draws exactly what the
+ * still shows, takes its place, and from then on answers the scroll. A still
+ * gives way only when the live phone says it has that still covered (see
+ * Cover in ./engine), and is back the moment it says otherwise.
  */
 
 /** Below this the page is the one-column phone layout and the phone stays a still. */
@@ -34,14 +37,14 @@ const posterSet = (home: Home, dark: boolean) => POSTER_WIDTHS.map((width) => `$
 /** The app screen each end of the journey shows. */
 const SCREENS = {
   hero: APP_SCREENS.design,
-  beta: APP_SCREENS.track,
+  beta: APP_SCREENS.upload,
 } as const;
 
+const UNCOVERED: Cover = { hero: false, beta: false };
+
 type Journey = {
-  /** Which home the live canvas is drawn in right now. Its still is hidden while it is. */
-  showing: Home | null;
-  /** The 3D scene is running, so the Beta phone is in flight and its still stays out of the way. */
-  live: boolean;
+  /** Which stills the live phone is standing in for right now. */
+  cover: Cover;
   dark: boolean;
   setHero(element: HTMLElement | null): void;
   setBeta(element: HTMLElement | null): void;
@@ -53,19 +56,6 @@ function useJourney(): Journey {
   const journey = useContext(JourneyContext);
   if (!journey) throw new Error('The phone needs a <PhoneJourney> above it.');
   return journey;
-}
-
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [query]);
-  return matches;
 }
 
 /** Runs once the browser has nothing more pressing to do, and no later than `timeout`. */
@@ -95,8 +85,7 @@ export function PhoneJourney({
 }) {
   const [hero, setHero] = useState<HTMLElement | null>(null);
   const [beta, setBeta] = useState<HTMLElement | null>(null);
-  const [showing, setShowing] = useState<Home | null>(null);
-  const [live, setLive] = useState(false);
+  const [cover, setCover] = useState<Cover>(UNCOVERED);
   /** Set when the scene could not start or lost its GPU: the page stays on its stills for this visit. */
   const [gaveUp, setGaveUp] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
@@ -114,41 +103,41 @@ export function PhoneJourney({
   }, [dark, playing]);
 
   useEffect(() => {
-    // The flight is measured against the foot of the section the Beta slot sits in.
+    // The flight is measured against the foot of the section the Beta slot sits in, and the hero's stage is cut off by its own.
     const betaSection = beta?.closest('section');
-    if (!wantLive || !hero || !beta || !betaSection || !layer.current) return;
+    const heroClip = hero?.closest('section');
+    if (!wantLive || !hero || !heroClip || !beta || !betaSection || !layer.current) return;
     const flightLayer = layer.current;
     let cancelled = false;
     let started: PhoneEngine | null = null;
 
     const cancelIdle = whenIdle(() => {
-      void import('./engine')
-        .then(async ({ PhoneEngine }) => {
+      void import('./live')
+        .then(({ startPhone }) => {
           if (cancelled) return;
-          started = new PhoneEngine({
+          const phone = startPhone({
             hero,
+            heroClip,
             beta,
             betaSection,
             layer: flightLayer,
             dark: latest.current.dark,
             playing: latest.current.playing,
             screens: SCREENS,
-            onShowing: (home) => {
-              if (!cancelled) setShowing(home);
+            onCover: (next) => {
+              if (!cancelled) setCover(next);
             },
-            onLost: () => {
+            // Drawing failed or the GPU went away, and the engine has let go: the stills are back for the rest of the visit.
+            onFailed: () => {
               if (!cancelled) setGaveUp(true);
             },
             allowSoftware: import.meta.env.DEV && new URLSearchParams(window.location.search).has('softgl'),
           });
+          started = phone.engine;
           engine.current = started;
-          if (import.meta.env.DEV) (window as unknown as { __gridgoPhone?: PhoneEngine }).__gridgoPhone = started;
-          const ok = await started.start();
-          if (cancelled) return;
-          if (ok) setLive(true);
-          else setGaveUp(true);
+          if (import.meta.env.DEV) (window as unknown as { __gridgoPhone?: unknown }).__gridgoPhone = phone;
         })
-        // No WebGL, a blocked chunk, a software renderer: the stills are already on the page.
+        // No WebGL, a blocked chunk, a software renderer: nothing was left allocated, and the stills are already on the page.
         .catch(() => {
           if (!cancelled) setGaveUp(true);
         });
@@ -159,8 +148,7 @@ export function PhoneJourney({
       cancelIdle();
       started?.dispose();
       if (engine.current === started) engine.current = null;
-      setLive(false);
-      setShowing(null);
+      setCover(UNCOVERED);
     };
   }, [wantLive, hero, beta]);
 
@@ -176,7 +164,7 @@ export function PhoneJourney({
     [],
   );
 
-  const journey = useMemo<Journey>(() => ({ showing, live, dark, setHero, setBeta }), [showing, live, dark]);
+  const journey = useMemo<Journey>(() => ({ cover, dark, setHero, setBeta }), [cover, dark]);
 
   return (
     <JourneyContext.Provider value={journey}>
@@ -196,7 +184,7 @@ const stage = { width: 1 + HERO_STAGE.side * 2, height: HERO_STAGE.above + HERO_
  * slot so the device has room to turn.
  */
 export function HeroPhone() {
-  const { showing, dark, setHero } = useJourney();
+  const { cover, dark, setHero } = useJourney();
   return (
     <div className="relative w-[min(62vw,540px)] md:w-[min(34vw,540px)]" style={{ aspectRatio: '1113 / 1347' }}>
       <div
@@ -214,11 +202,11 @@ export function HeroPhone() {
           sizes="(min-width: 768px) min(44.2vw, 702px), min(80.6vw, 702px)"
           width={1400}
           height={Math.round((1400 * stage.height) / stage.width)}
-          alt={screenAlt(SCREENS.hero, dark)}
+          alt={SCREENS.hero.alt}
           decoding="async"
           draggable={false}
           // Out of sight, not out of the page: the picture's description still stands for the canvas that covers it.
-          className={`absolute inset-0 h-full w-full select-none ${showing === 'hero' ? 'opacity-0' : ''}`}
+          className={`absolute inset-0 h-full w-full select-none ${cover.hero ? 'opacity-0' : ''}`}
         />
       </div>
     </div>
@@ -227,24 +215,25 @@ export function HeroPhone() {
 
 /**
  * Where the phone ends, beside Beta Access: a square a quarter of the way
- * across the section, sized from the viewport. The live phone flies to it; the
+ * across the section, and from lg a little less, where the old phone was,
+ * sized from the viewport. The live phone flies to it; the
  * still sits in it when there is no live phone.
  */
 export function BetaPhone() {
-  const { live, dark, setBeta } = useJourney();
+  const { cover, dark, setBeta } = useJourney();
   return (
-    <div ref={setBeta} className="beta-phone pointer-events-none absolute left-1/4 top-1/2 hidden aspect-square -translate-x-1/2 -translate-y-1/2 md:block">
-      <BetaStill dark={dark} covered={live} sizes="min(80.6vh, 97.5vw, 832px)" />
+    <div ref={setBeta} className="beta-phone pointer-events-none absolute left-1/4 top-1/2 hidden aspect-square lg:left-[23%] -translate-x-1/2 -translate-y-1/2 md:block">
+      <BetaStill dark={dark} covered={cover.beta} sizes="min(78vh, 97.5vw, 806px)" />
     </div>
   );
 }
 
-/** The same picture, in the flow of the page above the copy, for the one-column layout. */
+/** The same picture, in the flow of the page above the copy, for the one-column layout. Sized so the phone clears the nav when the section fills a phone's screen. */
 export function BetaPhoneStill() {
   const { dark } = useJourney();
   return (
-    <div className="pointer-events-none relative mx-auto -mb-2 -mt-10 aspect-square w-[min(96vw,440px)] md:hidden">
-      <BetaStill dark={dark} covered={false} sizes="min(96vw, 440px)" />
+    <div className="pointer-events-none relative mx-auto -mb-5 -mt-10 aspect-square w-[min(88vw,440px)] md:hidden">
+      <BetaStill dark={dark} covered={false} sizes="min(88vw, 440px)" />
     </div>
   );
 }
@@ -257,7 +246,7 @@ function BetaStill({ dark, covered, sizes }: { dark: boolean; covered: boolean; 
       sizes={sizes}
       width={1400}
       height={1400}
-      alt={screenAlt(SCREENS.beta, dark)}
+      alt={SCREENS.beta.alt}
       loading="lazy"
       decoding="async"
       draggable={false}

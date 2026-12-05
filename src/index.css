@@ -259,9 +259,13 @@ body {
  * Where the phone ends beside Beta Access (src/components/phone3d): a square
  * with the device 1/1.3 of its side tall. The device is sized from the
  * viewport's height, and held to what the left half of the section has room
- * for, so it never reaches the copy.
+ * for, so it never reaches the copy. The device sits above the middle of the
+ * square, over its pool of light (BETA_RAISE in journey.ts), so the square is
+ * moved down a little and the device is level with the middle of the section,
+ * where the old phone was.
  */
 .beta-phone {
-  --phone-h: min(62vh, 75vw, 640px);
+  --phone-h: min(60vh, 75vw, 620px);
   width: calc(var(--phone-h) * 1.3);
+  margin-top: calc(var(--phone-h) * 0.04);
 }

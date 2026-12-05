@@ -11,6 +11,9 @@
  * in public/hero-phone) lines up with the live canvas to the pixel.
  */
 
+/** The phone's two places on the page: under the headline, and beside Beta Access. */
+export type Home = 'hero' | 'beta';
+
 /** Height over width of the device (149.6 mm by 71.5 mm). */
 export const PHONE_ASPECT = 149.6 / 71.5;
 
@@ -46,13 +49,42 @@ export function heroStageInSprite() {
   };
 }
 
-/** Radians. Pitch tips the top of the phone away, yaw turns the screen to the right, roll leans the top to the left. */
+/**
+ * Radians, for a phone standing upright and facing the camera. Yaw turns the
+ * screen to the right, about the phone's own upright axis. Pitch then tips the
+ * top away. Roll then leans the whole picture, top to the left.
+ */
 export type Pose = { pitch: number; yaw: number; roll: number };
+/** The same order in three.js terms: Euler 'ZXY' is Rz(roll) Rx(pitch) Ry(yaw). */
+export const POSE_ORDER = 'ZXY';
+
+/**
+ * A point of the phone, in phone heights from its middle (x right, y up, z out
+ * of the screen), as the camera sees it in a pose: where it lands in the
+ * picture, in phone heights from the middle, and how far from the camera.
+ * The live scene turns the model with the same three angles in the same
+ * order; this is the same arithmetic written out, for the check to hold the
+ * rest poses to what they are meant to look like.
+ */
+export function seen(pose: Pose, point: { x: number; y: number; z?: number }) {
+  const { x, y, z = 0 } = point;
+  // Ry(yaw)
+  const x1 = x * Math.cos(pose.yaw) + z * Math.sin(pose.yaw);
+  const z1 = -x * Math.sin(pose.yaw) + z * Math.cos(pose.yaw);
+  // Rx(pitch)
+  const y2 = y * Math.cos(pose.pitch) - z1 * Math.sin(pose.pitch);
+  const z2 = y * Math.sin(pose.pitch) + z1 * Math.cos(pose.pitch);
+  // Rz(roll)
+  const x3 = x1 * Math.cos(pose.roll) - y2 * Math.sin(pose.roll);
+  const y3 = x1 * Math.sin(pose.roll) + y2 * Math.cos(pose.roll);
+  const distance = CAMERA_PHONE_HEIGHTS - z2;
+  const scale = CAMERA_PHONE_HEIGHTS / distance;
+  return { x: x3 * scale, y: y3 * scale, distance };
+}
 
 export const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
 export const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 export const smoothstep = (t: number) => t * t * (3 - 2 * t);
-export const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** The hero phone at rest: what the hero posters show. Almost square on, the top tipped back a little. */
 export const HERO_REST: Pose = { pitch: -0.1, yaw: 0, roll: 0 };
@@ -81,8 +113,20 @@ export function heroPose(progress: number, pointer = 0): Pose {
   };
 }
 
-/** The phone where it ends: beside Beta Access, leaning back with its screen turned to the copy. What the Beta posters show. */
-export const BETA_REST: Pose = { pitch: -0.36, yaw: 0.3, roll: 0.05 };
+/**
+ * The phone where it ends, beside Beta Access, as the old scene had it:
+ * upright, its top leaning away a little so it is seen from a touch above,
+ * turned towards the copy, a few degrees off true, floating over a pool of
+ * light. The numbers are measured off the old page at 1440 x 900: its phone
+ * was 7% narrower at the top than at the foot, leaned 3.8 degrees to the
+ * left, and was turned about 20 degrees. What the Beta stills show.
+ */
+export const BETA_REST: Pose = { pitch: -0.19, yaw: 0.3, roll: 0.07 };
+/**
+ * How far above the middle of its sprite the Beta phone sits, as a share of
+ * the sprite's side: room underneath for the pool of light it floats over.
+ */
+export const BETA_RAISE = 0.045;
 
 /** How many viewport heights before the foot of the Beta section the phone sets off. */
 export const FLIGHT_RANGE = 1.2;
@@ -140,8 +184,8 @@ export function flight(t: number, viewport: { width: number; height: number }, e
     y: lerp(startY, end.y, t),
     scale: lerp(FLIGHT_FROM_SCALE, 1, t),
     pose: {
-      pitch: BETA_REST.pitch + turn * 0.26,
-      yaw: BETA_REST.yaw - turn * 2.3,
+      pitch: BETA_REST.pitch + turn * 0.2,
+      yaw: BETA_REST.yaw - turn * 2.2,
       roll: BETA_REST.roll + turn * 0.34,
     },
   };

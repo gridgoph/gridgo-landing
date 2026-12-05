@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import type { ForwardRefExoticComponent, HTMLAttributes, MouseEvent, RefAttributes } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { EcosystemSection } from './components/EcosystemSection';
 import { HowItWorksVideos } from './components/HowItWorksVideos';
 import { Menu, X, MessageCircle, Zap, ShieldCheck, ChevronUp, ChevronDown, Moon, Sun, Smartphone, Store, ArrowRight, Pause, Play } from 'lucide-react';
@@ -13,6 +13,7 @@ import { FooterLegalLinks } from './legal/FooterLegalLinks';
 import { openCookieSettings } from './consent/cookieChoice';
 import { EARLY_ACCESS_NOTE, SHOP_EARLY_ACCESS_PATH } from './earlyAccess/logic';
 import { AppleMark, GooglePlayMark } from './components/BrandMarks';
+import { REDUCED_MOTION, useMediaQuery } from './utils/useMediaQuery';
 import { BetaPhone, BetaPhoneStill, HeroPhone, PhoneJourney } from './components/phone3d/PhoneJourney';
 import { prepareTheme } from './components/captures';
 import { heroMoving } from './components/heroMotion';
@@ -648,7 +649,7 @@ function BetaSection() {
       {/* Background Glow */}
       <div className="absolute left-[10%] bottom-[10%] w-[600px] h-[600px] bg-[#FFDE58]/5 rounded-full blur-[100px] pointer-events-none"></div>
 
-      {/* Where the phone lands: the same app, at the end of the journey, with the order on its way. */}
+      {/* Where the phone lands: the same app, at the end of the journey. */}
       <BetaPhone />
 
       <div className="max-w-4xl mx-auto w-full flex justify-end relative z-20">
@@ -836,7 +837,8 @@ function App() {
   const { isDarkMode, toggleDarkMode } = useTheme(prepareTheme);
   // Everything on the page that moves on its own plays unless the visitor asked
   // for reduced motion, until they choose: the pause button in the hero stops all of it.
-  const reduceMotion = Boolean(useReducedMotion());
+  // Followed while the page is open: turning reduced motion on stops the hero and puts the phone back on its stills.
+  const reduceMotion = useMediaQuery(REDUCED_MOTION);
   const [motionChoice, setMotionChoice] = useState<boolean | null>(null);
   const playing = motionChoice ?? !reduceMotion;
   const skipOpener = useRef<(() => void) | null>(null);

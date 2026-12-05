@@ -44,7 +44,6 @@ const SKIN = 0.04;
 
 /** The model's height in scene units; ./journey frames the camera on it. */
 export const PHONE_UNITS = 2;
-export const PHONE_ASPECT = H / W;
 /** Lit display, in pixels of the screen texture: 390 x 844 pt at 2x. */
 export const SCREEN_PX = { width: 780, height: 1688 } as const;
 
@@ -240,9 +239,11 @@ export function createPhone(): PhoneModel {
   return {
     object,
     setScreen(texture) {
+      if (display.map === texture) return;
+      // A material compiled without a map needs recompiling to take one, and the other way round.
+      if (!display.map !== !texture) display.needsUpdate = true;
       display.map = texture;
       display.color.set(texture ? 0xffffff : 0x0a0a0a);
-      display.needsUpdate = true;
     },
     setStudio(texture) {
       // A material only scales the environment it is given itself, not the scene's.

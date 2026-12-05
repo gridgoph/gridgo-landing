@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/prerender-legal.mjs",
+    "build": "tsc -b && vite build && node scripts/prerender-legal.mjs && node scripts/check-build-licences.mjs",
     "lint": "eslint .",
-    "test": "npm run test:community-cta && npm run test:video && npm run test:support-copy && npm run test:download && npm run test:claims && npm run test:desk && npm run test:report && npm run test:opener && npm run test:legal && npm run test:deletion && npm run test:legal-library && npm run test:tutorials && npm run test:early-access && npm run test:early-access-render && npm run test:hero-phone",
+    "test": "npm run test:community-cta && npm run test:video && npm run test:support-copy && npm run test:download && npm run test:claims && npm run test:desk && npm run test:report && npm run test:opener && npm run test:legal && npm run test:deletion && npm run test:legal-library && npm run test:tutorials && npm run test:early-access && npm run test:early-access-render && npm run test:hero-phone && npm run test:phone-engine",
     "test:community-cta": "node scripts/check-community-cta.mjs",
     "test:video": "node scripts/check-video-section.mjs",
     "test:support-copy": "node scripts/check-support-section.mjs",
@@ -23,7 +23,8 @@
     "test:tutorials": "node scripts/check-tutorials.mjs",
     "test:early-access": "node scripts/check-early-access.mjs",
     "test:early-access-render": "node scripts/check-early-access-render.mjs",
-    "test:hero-phone": "node scripts/check-hero-phone.mjs"
+    "test:hero-phone": "node scripts/check-hero-phone.mjs",
+    "test:phone-engine": "node scripts/check-phone-engine.mjs"
   },
   "dependencies": {
     "@clerk/react": "^6.17.0",

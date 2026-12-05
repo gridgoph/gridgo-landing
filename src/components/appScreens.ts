@@ -3,10 +3,10 @@
  *
  * Each is the app area (390 x 790 pt) of a capture from the gridgo-assets
  * hub, saved at 2x as WebP, once in the app's light theme and once in its
- * dark theme. The phone shows whichever matches the page: the first at the
- * top of the page, the second where it lands beside Beta Access. The first is
- * the same screen in both themes; tracking is not yet (see `darkAlt`). The
- * phone itself, and how a capture becomes its display, is src/components/phone3d.
+ * dark theme, the same screen in both. The phone shows whichever matches the
+ * page: the first at the top of the page, the second where it lands beside
+ * Beta Access. The phone itself, and how a capture becomes its display, is
+ * src/components/phone3d.
  *
  * Public page rules: these screens must never show a price, fee, peso amount
  * or total, nor a real person's details. Look at a new capture for both before
@@ -15,9 +15,8 @@
 export type AppScreen = {
   light: string;
   dark: string;
+  /** Describes the screen, which is the same one in both themes. */
   alt: string;
-  /** Only where the dark capture shows something the light one does not. */
-  darkAlt?: string;
 };
 
 export const APP_SCREENS = {
@@ -26,15 +25,9 @@ export const APP_SCREENS = {
     dark: '/app-screens/client-design-dark.webp',
     alt: 'The GRIDGO app asking “What are you printing?”, with print categories to pick from, such as marketing collateral and corporate merchandise.',
   },
-  track: {
-    light: '/app-screens/client-track.webp',
-    dark: '/app-screens/client-track-dark.webp',
-    alt: 'The GRIDGO app tracking a delivery on a live map: “On the way to you”, with buttons to message or call the rider.',
-    // The live map has no dark capture yet, so the dark phone shows the order
-    // page of a delivered order instead.
-    darkAlt: 'The GRIDGO app showing a delivered order, asking whether everything arrived as it should.',
+  upload: {
+    light: '/app-screens/client-upload.webp',
+    dark: '/app-screens/client-upload-dark.webp',
+    alt: 'The GRIDGO app’s artwork step: an Upload from phone button for the file you want printed.',
   },
 } satisfies Record<string, AppScreen>;
-
-export const screenSrc = (screen: AppScreen, dark: boolean) => (dark ? screen.dark : screen.light);
-export const screenAlt = (screen: AppScreen, dark: boolean) => (dark ? (screen.darkAlt ?? screen.alt) : screen.alt);
