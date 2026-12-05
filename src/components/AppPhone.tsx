@@ -419,6 +419,8 @@ export function HeroPhone({
   // The rail follows what the phone shows, and a step's time runs only over a screen that is really there.
   const tour = tourState({ requested: active, presented: shown.step, inTheme: shown.inTheme, revealed, firstLoaded, playing, screenInView: inView, pageVisible });
   const failed = failedStep === shown.step ? null : failedStep;
+  // The looping motion here, the wordmark's copies and the loading bar's pulse, stops with the rest of the hero's.
+  const moving = heroMoving({ playing, inView: stageInView, pageVisible });
 
   return (
     <div ref={stage} className="hero-stage relative flex w-full flex-col items-center lg:w-auto lg:flex-row lg:gap-8">
@@ -432,7 +434,7 @@ export function HeroPhone({
               transition={reduceMotion ? { duration: 0 } : ENTRANCE}
               className="origin-bottom"
             >
-              <HeroWordmark live={arrived && heroMoving({ playing, inView: stageInView, pageVisible })} />
+              <HeroWordmark live={arrived && moving} />
             </motion.div>
           </motion.div>
         </div>
@@ -499,8 +501,8 @@ export function HeroPhone({
                     onAnimationEnd={advance}
                   />
                 )}
-                {/* Asked for and still loading: the bar breathes until the screen arrives. */}
-                {pending && <span className="hero-step-pending absolute inset-0 rounded-full bg-[var(--color-primary)]" />}
+                {/* Asked for and still loading: the bar breathes until the screen arrives, and holds still whenever the hero does. */}
+                {pending && <span data-live={moving} className="hero-step-pending absolute inset-0 rounded-full bg-[var(--color-primary)]" />}
               </span>
               <span className={`text-[15px] font-bold leading-tight transition-colors lg:text-lg ${current ? 'text-black dark:text-white' : 'text-gray-600 group-hover:text-black dark:text-gray-400 dark:group-hover:text-white'}`}>
                 {step.word}

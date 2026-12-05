@@ -83,7 +83,14 @@ assert(/image\.decode\(\)/.test(read('src/components/captures.ts')), 'A capture 
 assert(/if \(ok\) setShown\(\{ step, dark \}\);/.test(phone), 'The phone should change step or theme only when the capture is ready, and keep its last screen if it is not.');
 assert(/place=\{i < shown\.step \? 'before' : i > shown\.step \? 'after' : 'current'\}/.test(phone), 'The screens should slide to the step that is ready, not the one just asked for.');
 assert(/<Splash dark=\{dark\} \/>/.test(phone), 'The phone needs its theme-matched placeholder for before the first capture arrives.');
-assert(/<HeroWordmark live=\{arrived && heroMoving\(\{ playing, inView: stageInView, pageVisible \}\)\} \/>/.test(phone), 'Pause, reduced motion, off screen and a hidden tab should stop the wordmark\'s copies.');
+assert(/const moving = heroMoving\(\{ playing, inView: stageInView, pageVisible \}\);/.test(phone) && /<HeroWordmark live=\{arrived && moving\} \/>/.test(phone), 'Pause, reduced motion, off screen and a hidden tab should stop the wordmark\'s copies.');
+assert(/\{pending && <span data-live=\{moving\} className="hero-step-pending /.test(phone), 'The loading bar should know whether the hero is moving.');
+// Every animated rule for the loading bar, bar the two that switch it off, would be a way for it to keep pulsing.
+const pendingRules = [...read('src/index.css').matchAll(/([^{}]*\.hero-step-pending[^{}]*)\{([^}]*)\}/g)].map((m) => [m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(), m[2]]);
+const stillRule = (body) => /animation: none;/.test(body) && /opacity: 0\.5;/.test(body);
+assert(pendingRules.some(([selector, body]) => selector === ".hero-step-pending[data-live='false']" && stillRule(body)), 'The loading bar should be static while the hero is paused, off screen or in a hidden tab.');
+assert(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hero-step-pending \{\s*animation: none;\s*opacity: 0\.5;/.test(read('src/index.css')), 'The loading bar should be static under reduced motion.');
+assert.equal(pendingRules.filter(([, body]) => /animation:(?! none)/.test(body)).length, 1, 'Only the base rule may animate the loading bar.');
 assert(/load=\{i === 0 \|\| wanted\}/.test(phone), 'Only the first screen should load before the phone is seen or a step is picked.');
 assert(/src=\{load \? screenSrc\(screen, dark\) : undefined\}/.test(phone), 'A screen should show the capture for its theme.');
 assert(/const shown = usePresented\(active, dark, STEP_SCREENS, screen, onLoadFailed\);/.test(phone), 'The hero phone should follow the page theme and the picked step through usePresented.');

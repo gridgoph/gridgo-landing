@@ -271,7 +271,7 @@ body {
   animation-fill-mode: both;
 }
 
-/* A step that was asked for and is still loading. The delay keeps a quick load from flickering. */
+/* A step that was asked for and is still loading. The delay keeps a quick load from flickering while the tour plays. */
 @keyframes hero-step-pending {
   from {
     opacity: 0.25;
@@ -284,6 +284,12 @@ body {
 .hero-step-pending {
   opacity: 0;
   animation: hero-step-pending 0.7s ease-in-out 0.25s infinite alternate;
+}
+
+/* Paused, off screen or in a hidden tab, the bar is a plain half-lit one. */
+.hero-step-pending[data-live='false'] {
+  animation: none;
+  opacity: 0.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
