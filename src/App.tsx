@@ -338,7 +338,7 @@ function FeaturesSection() {
           <FeatureCard
             icon={HardDriveUploadIcon}
             title="One-Tap Upload"
-            desc="No more carrying USB sticks or emailing files to yourself. Directly upload your documents or 3D designs from your phone or cloud storage in seconds."
+            desc="No more carrying USB sticks or emailing files to yourself. Directly upload your documents, apparel designs, or 3D designs from your phone or cloud storage in seconds."
           />
           <FeatureCard
             icon={TruckIcon}
@@ -348,7 +348,7 @@ function FeaturesSection() {
           <FeatureCard
             icon={ListIcon}
             title="The Queue"
-            desc="Need a document and a 3D model at the same time? Add different types of prints to a single order and have them all delivered in one go to save on shipping."
+            desc="Need a document, apparel, and a 3D model at the same time? Add different types of prints to a single order and have them all delivered in one go to save on shipping."
           />
         </div>
 
@@ -665,11 +665,11 @@ function BetaSection() {
           <div className="w-full max-w-[450px] flex flex-col items-center">
             <BetaPhoneStill />
             <h2 className="font-heading text-[30px] md:text-[34px] font-bold mb-3 tracking-tight">
-              Be part of <span className="text-[var(--color-primary)]">Beta Access</span>
+              Be part of <span className="text-[var(--color-primary)]">GRIDGO</span>
             </h2>
 
             <p className="text-gray-800 dark:text-gray-200 text-[13px] md:text-[14px] mb-8 max-w-[380px] font-light leading-relaxed">
-              Become a founding member of GRIDGO and have a <span className="text-[var(--color-primary)] font-medium">free printing service</span> delivered to your door step.
+              Become a founding member of GRIDGO and have a <span className="text-[var(--color-primary)] font-medium">quality printing service</span> delivered to your door step.
             </p>
 
             {/*
@@ -678,9 +678,8 @@ function BetaSection() {
               community URL is configured — see landingLinks().
             */}
             <div
-              className={`grid grid-cols-1 gap-3 mb-10 w-full ${
-                communityUrl ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-              }`}
+              className={`grid grid-cols-1 gap-3 mb-10 w-full ${communityUrl ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                }`}
             >
               <Link
                 to="/download"
@@ -709,8 +708,8 @@ function BetaSection() {
             </div>
 
             <div className="flex flex-col items-center w-full">
-              <p className="font-heading text-[16px] md:text-[18px] text-[var(--color-primary)] mb-0 tracking-wide font-normal">The future of printing is almost here.</p>
-              <p className="font-heading text-[16px] md:text-[18px] text-black dark:text-white mb-6 tracking-wide font-normal">Launching soon.</p>
+              <p className="font-heading text-[16px] md:text-[18px] text-[var(--color-primary)] mb-0 tracking-wide font-normal">The future of printing is here.</p>
+              <p className="font-heading text-[16px] md:text-[18px] text-black dark:text-white mb-6 tracking-wide font-normal">Now available.</p>
 
               <div className="flex gap-3">
                 {/* App Store button */}
@@ -718,16 +717,19 @@ function BetaSection() {
                   <AppleMark className="w-[22px] h-[22px]" />
                   <div className="flex flex-col items-start justify-center">
                     {/* <span className="text-[9px] leading-[1] text-gray-700 dark:text-gray-300 mb-[2px]">Download on the</span> */}
+                    <span className="text-[10px] font-semibold leading-[1]">Coming soon on</span>
                     <span className="text-[14px] font-semibold leading-[1]">App Store</span>
                   </div>
                 </div>
 
                 {/* Google Play button */}
-                <div className="border border-black/20 dark:border-white/20 bg-white dark:bg-black/10 dark:bg-black/40 rounded-lg px-3 py-1.5 flex items-center gap-2 cursor-pointer hover:bg-white/10 transition-colors h-[44px]">
+                <div className="border border-black/20 dark:border-white/20 bg-[var(--color-primary)] text-black font-bold rounded-lg px-3 py-1.5 flex items-center gap-2 cursor-pointer hover:bg-white/10 transition-colors h-[44px]">
                   <GooglePlayMark className="w-[22px] h-[22px]" />
                   <div className="flex flex-col items-start justify-center">
-                    {/* <span className="text-[9px] leading-[1] text-gray-700 dark:text-gray-300 mb-[2px]">GET IT ON</span> */}
-                    <span className="text-[14px] font-semibold leading-[1]">Google Play</span>
+                    <a href="https://play.google.com/store/apps/details?id=ph.gridgo.client&hl=en">
+                      {/* <span className="text-[9px] leading-[1] text-gray-700 dark:text-gray-300 mb-[2px]">GET IT ON</span> */}
+                      <span className="text-[14px] font-semibold leading-[1]">Google Play</span>
+                    </a>
                   </div>
                 </div>
               </div>
