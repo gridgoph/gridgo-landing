@@ -1,10 +1,8 @@
 import { lazy } from 'react'
 
 /**
- * /download is the only way to install GRIDGO, and it is reached on a phone on
- * mobile data. Splitting the routes keeps the landing page's motion and media —
- * which only the landing route uses — out of the critical path for /download,
- * /support and /desk.
+ * Keep the landing page's motion and media out of the critical path for
+ * /download, /invite, /support and /desk on mobile data.
  */
 export const LandingRoute = lazy(() => import('./App'))
 
@@ -14,6 +12,10 @@ export const SupportRoute = lazy(() =>
 
 export const DownloadRoute = lazy(() =>
   import('./DownloadPage').then((m) => ({ default: m.DownloadPage })),
+)
+
+export const InviteRoute = lazy(() =>
+  import('./InvitePage').then((m) => ({ default: m.InvitePage })),
 )
 
 export const TutorialsRoute = lazy(() =>
