@@ -9,14 +9,16 @@ export function inviteCode(search: string): string | null {
   return /^[0-9a-f]{24}$/i.test(code) ? code.toUpperCase() : null;
 }
 
-export function invitePhone(userAgent: string): Platform | null {
+export function invitePhone(userAgent: string, maxTouchPoints: number): Platform | null {
   if (/\bAndroid\b/i.test(userAgent)) return 'android';
-  if (/\biPhone\b/i.test(userAgent)) return 'iphone';
+  if (/\b(iPhone|iPad)\b/i.test(userAgent)) return 'iphone';
+  // iPadOS Safari can identify itself as a desktop Mac.
+  if (/\bMacintosh\b/i.test(userAgent) && maxTouchPoints > 1) return 'iphone';
   return null;
 }
 
 export function playStoreLink(code: string | null): string {
   const url = new URL(clientPlayStoreUrl);
-  if (code) url.searchParams.set('referrer', code);
+  if (code) url.searchParams.set('referrer', 'code=' + code);
   return url.href;
 }

@@ -49,10 +49,12 @@ The production values live in `.github/workflows/deploy.yml`.
 
 The API adds `?code=<24 hex characters>` to `https://gridgo.talasora.com/invite`.
 Both store buttons stay visible even without a valid code. Google Play receives
-the code as `referrer=<code>`. On iPhone, the page copies the plain code for
-first open and retries on the App Store tap if needed. Until GRIDGO has a public
-App Store listing, this button opens iPhone early access via TestFlight. The
-friend can also copy or type the displayed code at sign-up.
+`referrer=code%3D<CODE>`, which the app reads as `code=<CODE>`. On iPhone and
+iPad, tapping the App Store button copies the plain 24-character code for the
+app to read on first open. Loading the page leaves the clipboard alone.
+Until GRIDGO has a public App Store listing, this button opens iPhone early
+access via TestFlight. The friend can also copy or type the displayed code
+at sign-up.
 
 **When the domain moves**, keep a permanent redirect from
 `https://gridgo.talasora.com/invite` to the new invite page. Preserve the query

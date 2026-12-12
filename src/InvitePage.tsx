@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Check, Copy, Moon, Sun } from 'lucide-react';
 import { AppleMark, GooglePlayMark, GridgoLogo } from './components/BrandMarks';
@@ -15,7 +15,7 @@ function Invitation() {
         <path d="M132 10v16m-8-8h16M20 77v10m-5-5h10" />
       </g>
       <g transform="rotate(-9 80 55)" stroke="black" strokeWidth="2.5" strokeLinejoin="round">
-        <path d="M36 44 74 13q6-5 12 0l38 31v48a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6z" fill="black" />
+        <path d="M36 44 74 13q6-5 12 0l38 31v48a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6z" fill="black" className="dark:fill-[var(--color-primary)]" />
         <rect x="46" y="18" width="68" height="72" rx="6" fill="white" />
         <path d="M80 56C53 40 73 28 80 39c7-11 27 1 0 17Z" fill="var(--color-primary)" />
         <path d="M36 44 80 73l44-29v46a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6z" fill="var(--color-primary)" />
@@ -34,7 +34,6 @@ function storeStyle(highlighted: boolean) {
 
 function InviteLinks({ code, phone }: { code: string | null; phone: Platform | null }) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'blocked'>('idle');
-  const attempted = useRef(false);
 
   async function copy(value: string) {
     try {
@@ -44,14 +43,6 @@ function InviteLinks({ code, phone }: { code: string | null; phone: Platform | n
       setCopyState('blocked');
     }
   }
-
-  // iPhone reads the plain code on first open. Safari may require a tap.
-  useEffect(() => {
-    if (phone === 'iphone' && code && !attempted.current) {
-      attempted.current = true;
-      void copy(code);
-    }
-  }, [phone, code]);
 
   return (
     <>
@@ -67,7 +58,7 @@ function InviteLinks({ code, phone }: { code: string | null; phone: Platform | n
         <Link
           to="/download?platform=iphone#early-access"
           onClick={() => {
-            if (phone === 'iphone' && code && copyState !== 'copied') void copy(code);
+            if (phone === 'iphone' && code) void copy(code);
           }}
           className={storeStyle(phone === 'iphone')}
         >
@@ -81,8 +72,11 @@ function InviteLinks({ code, phone }: { code: string | null; phone: Platform | n
       </div>
       {code && (
         <section className="mt-6 border-t border-dashed border-black/20 pt-3 dark:border-white/25 sm:mt-8 sm:pt-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary-text)]">Invite code</h2>
+          <h2 className="sr-only">Invite code</h2>
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-black/5 py-1 pl-3 pr-1 dark:bg-white/10 sm:pl-4">
+            <code className="select-all break-all font-mono text-sm font-semibold sm:text-lg">
+              {code}
+            </code>
             <button
               type="button"
               className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:underline"
@@ -93,9 +87,6 @@ function InviteLinks({ code, phone }: { code: string | null; phone: Platform | n
               {copyState === 'copied' ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <code className="block select-all break-all rounded-xl bg-black/5 px-2 py-3 text-center font-mono text-base font-semibold tracking-wider dark:bg-white/10 sm:text-xl">
-            {code}
-          </code>
           <p className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300" role="status">
             {copyState === 'blocked'
               ? 'If copying is blocked, select the code above or type it at sign-up.'
@@ -107,7 +98,10 @@ function InviteLinks({ code, phone }: { code: string | null; phone: Platform | n
   );
 }
 
-export function InvitePage({ userAgent = navigator.userAgent }: { userAgent?: string }) {
+export function InvitePage({
+  userAgent = navigator.userAgent,
+  maxTouchPoints = navigator.maxTouchPoints,
+}: { userAgent?: string; maxTouchPoints?: number }) {
   const { search } = useLocation();
   const code = inviteCode(search);
   const { isDarkMode, toggleDarkMode } = useTheme();
@@ -141,7 +135,7 @@ export function InvitePage({ userAgent = navigator.userAgent }: { userAgent?: st
         <p className="mt-2 text-center text-sm font-medium text-gray-600 dark:text-gray-300 sm:text-base">
           Download GRIDGO to get started.
         </p>
-        <InviteLinks key={code} code={code} phone={invitePhone(userAgent)} />
+        <InviteLinks key={code} code={code} phone={invitePhone(userAgent, maxTouchPoints)} />
       </main>
     </div>
   );
