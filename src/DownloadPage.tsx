@@ -29,7 +29,7 @@ import { AndroidMark, AppleMark, GooglePlayMark } from './components/BrandMarks'
 import {
   appFromSearch,
   DEFAULT_APP,
-  DEFAULT_PLATFORM,
+  parsePlatform,
   EARLY_ACCESS_NOTE,
   SECTION_COPY,
   SHOP_TEAM_NOTE,
@@ -334,11 +334,13 @@ function InstallChoices() {
  * Option 1. Exported, with the phone settable, so scripts/check-early-access-render.mjs
  * can render the whole section for each app and phone.
  */
-export function EarlyAccessSection({ initialPlatform = DEFAULT_PLATFORM }: { initialPlatform?: Platform } = {}) {
+export function EarlyAccessSection({ initialPlatform }: { initialPlatform?: Platform } = {}) {
   const { search } = useLocation();
   // `?app=shop` (every "for print shops" link) preselects the shop app; the switch still works.
   const [app, setApp] = useState<EarlyApp>(() => appFromSearch(search) ?? DEFAULT_APP);
-  const [platform, setPlatform] = useState<Platform>(initialPlatform);
+  const [platform, setPlatform] = useState<Platform>(
+    () => initialPlatform ?? parsePlatform(new URLSearchParams(search).get('platform')),
+  );
   // A later link with another ?app= (same page, new address) picks again.
   const linkedApp = appFromSearch(search);
   const [seenLink, setSeenLink] = useState(linkedApp);

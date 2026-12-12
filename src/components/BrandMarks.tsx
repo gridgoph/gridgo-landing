@@ -43,3 +43,25 @@ export function AndroidMark({ className }: MarkProps) {
 export function GooglePlayMark({ className }: MarkProps) {
   return <Mark className={className} d={GOOGLE_PLAY} />;
 }
+
+/** The home navigation lockup. The surrounding link decides where it goes. */
+export function GridgoLogo() {
+  return (
+    <>
+      <div aria-hidden="true" className="grid grid-cols-3 gap-1 shrink-0">
+        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-[var(--color-primary)] rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
+        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+      </div>
+      <span className="text-xl font-bold tracking-widest uppercase">
+        GRID<span className="text-[var(--color-primary)]">GO</span>
+      </span>
+    </>
+  );
+}

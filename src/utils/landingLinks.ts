@@ -4,6 +4,8 @@
  */
 export const downloadsBasePath = '/downloads';
 
+export const clientPlayStoreUrl = 'https://play.google.com/store/apps/details?id=ph.gridgo.client&hl=en';
+
 /** Minimum Android version, from the Expo SDK baseline the apps are built on. */
 export const minimumAndroidVersion = '7.0';
 
