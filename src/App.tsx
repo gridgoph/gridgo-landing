@@ -6,13 +6,13 @@ import { HowItWorksVideos } from './components/HowItWorksVideos';
 import { Menu, X, MessageCircle, Zap, ShieldCheck, ChevronUp, ChevronDown, Moon, Sun, Smartphone, Store, ArrowRight, Pause, Play } from 'lucide-react';
 import { HardDriveUploadIcon, TruckIcon, ListIcon, TimerIcon, MessageCircleIcon } from 'lucide-animated';
 import { Link } from 'react-router-dom';
-import { landingLinks } from './utils/landingLinks';
+import { clientPlayStoreUrl, landingLinks } from './utils/landingLinks';
 import { useTheme } from './utils/useTheme';
 import { OpenerStage } from './components/OpenerIntro';
 import { FooterLegalLinks } from './legal/FooterLegalLinks';
 import { openCookieSettings } from './consent/cookieChoice';
 import { EARLY_ACCESS_NOTE, SHOP_EARLY_ACCESS_PATH } from './earlyAccess/logic';
-import { AppleMark, GooglePlayMark } from './components/BrandMarks';
+import { AppleMark, GooglePlayMark, GridgoLogo } from './components/BrandMarks';
 import { REDUCED_MOTION, useMediaQuery } from './utils/useMediaQuery';
 import { BetaPhone, BetaPhoneStill, HeroPhone, PhoneJourney } from './components/phone3d/PhoneJourney';
 import { prepareTheme } from './components/captures';
@@ -70,20 +70,7 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
       >
         {/* Logo */}
         <a href="#hero" onClick={onLogo} className="flex items-center gap-3 cursor-pointer px-5 py-2.5 rounded-full border border-black/10 dark:border-white/10 bg-transparent backdrop-blur-md text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition duration-500">
-          <div className="grid grid-cols-3 gap-1 shrink-0">
-            <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-[var(--color-primary)] rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
-          </div>
-          <span className="text-xl font-bold tracking-widest uppercase">
-            GRID<span className="text-[var(--color-primary)]">GO</span>
-          </span>
+          <GridgoLogo />
         </a>
 
         {/* Center Nav */}
@@ -726,7 +713,7 @@ function BetaSection() {
                 <div className="border border-black/20 dark:border-white/20 bg-[var(--color-primary)] text-black font-bold rounded-lg px-3 py-1.5 flex items-center gap-2 cursor-pointer hover:bg-white/10 transition-colors h-[44px]">
                   <GooglePlayMark className="w-[22px] h-[22px]" />
                   <div className="flex flex-col items-start justify-center">
-                    <a href="https://play.google.com/store/apps/details?id=ph.gridgo.client&hl=en">
+                    <a href={clientPlayStoreUrl}>
                       {/* <span className="text-[9px] leading-[1] text-gray-700 dark:text-gray-300 mb-[2px]">GET IT ON</span> */}
                       <span className="text-[14px] font-semibold leading-[1]">Google Play</span>
                     </a>

@@ -50,12 +50,17 @@ export function CookieConsent() {
 
 function CookieBanner() {
   const headingId = useId();
+  // A fixed banner would hide the store links and code on a small phone.
+  const { pathname } = useLocation();
+  const position = /^\/invite\/?$/i.test(pathname)
+    ? 'mx-auto my-4 w-[min(30rem,calc(100vw-1.5rem))]'
+    : 'fixed inset-x-3 bottom-3 z-[70] sm:inset-x-auto sm:left-6 sm:bottom-6 sm:w-[min(30rem,calc(100vw-3rem))]';
 
   return (
     <section
       role="region"
       aria-labelledby={headingId}
-      className="cookie-rise fixed inset-x-3 bottom-3 z-[70] max-h-[calc(100svh-1.5rem)] overflow-y-auto rounded-3xl border border-black/10 dark:border-white/15 bg-white dark:bg-black text-black dark:text-white p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] sm:inset-x-auto sm:left-6 sm:bottom-6 sm:w-[min(30rem,calc(100vw-3rem))] sm:p-6"
+      className={`cookie-rise ${position} max-h-[calc(100svh-1.5rem)] overflow-y-auto rounded-3xl border border-black/10 dark:border-white/15 bg-white dark:bg-black text-black dark:text-white p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] sm:p-6`}
     >
       <h2 id={headingId} className="text-lg font-bold leading-snug">
         <span className="bg-[#FFDE58] text-black px-1.5 -mx-1.5 box-decoration-clone">Cookies on GRIDGO</span>

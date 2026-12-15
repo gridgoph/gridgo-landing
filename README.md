@@ -2,9 +2,8 @@
 
 GRIDGO's public landing site — **https://gridgo.talasora.com**
 
-It does three public jobs: explain what GRIDGO is and how it actually works,
-hand people the Android apps at `/download`, and point them at support at
-`/support`. Operators work tickets at `/desk`.
+The site explains GRIDGO, handles shared links at `/invite`, offers the apps
+at `/download` and provides help at `/support`. Operators work tickets at `/desk`.
 
 Related surfaces: the dashboard is **gridgo-dash.talasora.com**, the API is
 **gridgo-api.talasora.com**.
@@ -46,10 +45,24 @@ mobile experience, and `/download` is how people get them.
 
 The production values live in `.github/workflows/deploy.yml`.
 
+## Shared invites
+
+The API adds `?code=<24 hex characters>` to `https://gridgo.talasora.com/invite`.
+Both store buttons stay visible even without a valid code. Google Play receives
+`referrer=code%3D<CODE>`, which the app reads as `code=<CODE>`. On iPhone and
+iPad, tapping the App Store button copies the plain 24-character code for the
+app to read on first open. Loading the page leaves the clipboard alone.
+Until GRIDGO has a public App Store listing, this button opens iPhone early
+access via TestFlight. The friend can also copy or type the displayed code
+at sign-up.
+
+**When the domain moves**, keep a permanent redirect from
+`https://gridgo.talasora.com/invite` to the new invite page. Preserve the query
+string, including `code`, so previously shared links keep working.
+
 ## The `/download` page
 
-This is how people install GRIDGO today. Every "Download" affordance on the site
-routes here. The page serves three apps: `gridgo-client` (customers),
+The page serves three apps: `gridgo-client` (customers),
 `gridgo-supplier` (print shops), `gridgo-rider` (riders), with size,
 last-updated date and a copyable SHA-256 for each, plus install instructions.
 

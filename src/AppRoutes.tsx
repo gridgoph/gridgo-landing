@@ -4,6 +4,7 @@ import {
   LandingRoute,
   SupportRoute,
   DownloadRoute,
+  InviteRoute,
   TutorialsRoute,
   DeskRoute,
   ReportRoute,
@@ -54,6 +55,7 @@ export function AppRoutes() {
         <Routes>
           <Route path="/" element={<LandingRoute />} />
           <Route path="/support" element={<SupportRoute />} />
+          <Route path="/invite" element={<InviteRoute />} />
           <Route path="/download" element={<DownloadRoute />} />
           <Route path="/early-access" element={<EarlyAccessRedirect />} />
           <Route path="/early-access/status" element={<EarlyAccessStatusRoute />} />

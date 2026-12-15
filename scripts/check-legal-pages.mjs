@@ -61,7 +61,9 @@ assert(
 
 // ── What Google Play requires the policy to say ───────────────────────────
 assert(meta.includes("PRIVACY_CONTACT = 'gridgo26@gmail.com'"), 'The privacy contact should be gridgo26@gmail.com.');
-assert(meta.includes("EFFECTIVE_DATE = '7 October 2026'"), 'The effective date should be shown.');
+assert(meta.includes("EFFECTIVE_DATE = '12 December 2026'"), 'The effective date should be shown.');
+assert(meta.includes("LAST_UPDATED = '12 December 2026'"), 'The privacy update date should be shown.');
+assert.match(privacy, /invite code.*Google Play link.*clipboard on iPhone/, 'Explain both invite handoffs.');
 assert(privacy.includes('title="Privacy Policy"'), 'The page must be titled "Privacy Policy".');
 for (const name of ['GRIDGO Supplier', 'GRIDGO Rider', 'ph.gridgo.client', 'gridgo-dash.talasora.com']) {
   assert(privacy.includes(name), `The policy should name ${name}.`);
