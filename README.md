@@ -10,8 +10,8 @@ Related surfaces: the dashboard is **gridgo-dash.talasora.com**, the API is
 
 ## Stack
 
-Vite · React 19 · TypeScript · Tailwind v4 · framer-motion · react-three-fiber /
-drei / three · react-router-dom.
+Vite · React 19 · TypeScript · Tailwind v4 · framer-motion · three ·
+react-router-dom.
 
 Ported from the captain's page on the `GRIDGOv3` branch of
 `printing_app` (`apps/Landing-page`), keeping the design, the light/dark theme,
@@ -40,8 +40,7 @@ as an honest "not published yet" state rather than a dead link.
 | `VITE_GRID_COMMUNITY_URL` | *(none)* | Community CTA target; the CTA is not rendered while unset |
 | `VITE_CLERK_PUBLISHABLE_KEY` | *(none)* | GRIDGO's Clerk publishable key (the dashboard's instance) for `/desk` sign-in; the desk shows "not configured" while unset. CI takes it from the `CLERK_PUBLISHABLE_KEY` repository variable and refuses to publish without it |
 
-There is no mobile-web build and no configuration for one — the apps are the
-mobile experience, and `/download` is how people get them.
+`/download` serves the mobile apps.
 
 The production values live in `.github/workflows/deploy.yml`.
 
