@@ -53,10 +53,10 @@ forbid(
   'No peso figures — GRIDGO has published no prices or delivery-fee bands.',
 );
 
-// ── Legacy hosts and endpoints ────────────────────────────────────────────
+// ── Legacy hosts and endpoints (public pages only: src/ and index.html) ───
 forbid(/192\.168\.\d+\.\d+/, 'No LAN addresses from the legacy codebase.');
 forbid(/localhost:\d+/, 'No localhost URLs in shipped source.');
-forbid(/printing_app/, 'No references to the legacy printing_app repository.');
+forbid(/printing_app/, 'No references to the legacy printing_app repository in public pages.');
 
 // ── Things that must be present ───────────────────────────────────────────
 assert(
