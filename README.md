@@ -13,10 +13,6 @@ Related surfaces: the dashboard is **gridgo-dash.talasora.com**, the API is
 Vite · React 19 · TypeScript · Tailwind v4 · framer-motion · three ·
 react-router-dom.
 
-Ported from the captain's page on the `GRIDGOv3` branch of
-`printing_app` (`apps/Landing-page`), keeping the design, the light/dark theme,
-the 3D layer and the motion work intact.
-
 ## Running it
 
 ```sh
@@ -74,7 +70,7 @@ uploads `<slug>.apk` and a `<slug>.json` sidecar:
 ```
 
 No APKs are built or committed here. An app with no sidecar shows as "not
-available yet" — never a broken link or a zero-byte download.
+available yet" rather than a broken link or a zero-byte download.
 
 To exercise it locally, put a fixture `.apk` + `.json` in a directory and mount
 it (see below).
@@ -142,5 +138,5 @@ last good commit.
 
 ## Agent notes
 
-`AGENTS.md` carries the sharp edges — read it before changing the 3D hero, the
-Dockerfile, or anything the page claims.
+`AGENTS.md` and `ENGINEERING.md` describe the repository boundaries and
+technical notes.
