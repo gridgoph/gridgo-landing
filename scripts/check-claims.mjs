@@ -1,8 +1,7 @@
 /**
  * Guards the things that must never reach a public page.
  *
- * Scope is deliberately narrow. The marketing copy on this site is the
- * captain's, and it is ported as written — this check does not police it.
+ * Scope is deliberately narrow: this check does not police marketing copy.
  * What it does police is commercially sensitive detail and stale endpoints
  * from the legacy codebase, neither of which belongs on gridgo.talasora.com.
  */

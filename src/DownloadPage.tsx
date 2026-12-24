@@ -331,7 +331,7 @@ function InstallChoices() {
 }
 
 /**
- * Option 1. Exported, with the phone settable, so scripts/check-early-access-render.mjs
+ * Exported, with the phone settable, so scripts/check-early-access-render.mjs
  * can render the whole section for each app and phone.
  */
 export function EarlyAccessSection({ initialPlatform }: { initialPlatform?: Platform } = {}) {
