@@ -10,8 +10,6 @@ export type LegalPage = {
   description: string
 }
 
-export const SITE_ORIGIN = 'https://gridgo.talasora.com'
-
 export const PRIVACY_CONTACT = 'gridgo26@gmail.com'
 
 /** Shown on /privacy and /delete-account. Change both dates together when the text changes. */
