@@ -55,7 +55,7 @@ export function OpenShop({ shop, code, phone }: { shop: Shop; code: string; phon
       <footer>
         {phone === 'iphone' ? (
           <>
-            <Link className="sign-action" reloadDocument to="/download?platform=iphone#early-access">Get early access</Link>
+            <Link className="sign-action" to="/download?platform=iphone#early-access">Get early access</Link>
             <small>GRIDGO isn’t on the App Store yet. After installing, scan the sign again.</small>
           </>
         ) : (

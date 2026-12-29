@@ -75,6 +75,9 @@
   text-align: center;
 }
 .sign footer small { margin-top: 10px; }
+/* A long price list can put the manual-entry link beneath the sticky action.
+   Let the next action follow it in flow while that link has keyboard focus. */
+.sign > .sign-text:focus-visible ~ footer { position: static; }
 .sign-action, .sign-text, .sign-options button {
   display: flex;
   align-items: center;
