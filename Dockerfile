@@ -13,7 +13,6 @@ COPY . .
 
 # Vite inlines `import.meta.env.VITE_*` at build time — these are build args,
 # not runtime environment. Setting them on the container does nothing.
-ARG CLIENT_PLAY_SIGNING_SHA256
 ARG VITE_API_URL
 ARG VITE_DASHBOARD_URL
 ARG VITE_GRID_COMMUNITY_URL

@@ -55,12 +55,12 @@ shop link from an alternative's supplier ID.
 The Google Play install referrer is `shop=XX-0000`. The client reads it on
 first launch. iPhone early access still requires scanning again. The app
 must also declare the approved host and restrict Android intents to `/s/`.
-The Apple association uses the client team and bundle IDs. For Android,
-set the public repository variable `CLIENT_PLAY_SIGNING_SHA256` to the
-colon-separated SHA-256 **app signing** certificate fingerprint from Play
-Console. Do not use the upload or debug certificate. CI forwards this value
-as a Docker build argument. An unset value produces an empty association
-list. Check both JSON files under `/.well-known/` on the approved HTTPS
+The Apple association uses the client team and bundle IDs. Android
+uses the public app signing certificate fingerprint from two Play-generated
+builds (1320 and 1325), recorded in `public/.well-known/assetlinks.json`.
+When rotating that certificate, verify it against the generated APKs and
+keep support for installed versions. Exclude upload and debug certificates.
+Check both JSON files under `/.well-known/` on the approved HTTPS
 host without redirects before testing installed builds.
 
 ## Sharp edges found the hard way

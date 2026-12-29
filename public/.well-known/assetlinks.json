@@ -1,0 +1,27 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ph.gridgo.client",
+      "sha256_cert_fingerprints": [
+        "E0:D9:D2:86:AD:AD:14:F6:24:AE:CE:5E:C5:0F:7F:68:6C:43:6C:7A:91:D2:B4:25:18:E7:FC:B8:0C:B8:47:46"
+      ]
+    },
+    "relation_extensions": {
+      "delegate_permission/common.handle_all_urls": {
+        "dynamic_app_link_components": [
+          {
+            "/": "/s/*"
+          },
+          {
+            "/": "*",
+            "exclude": true
+          }
+        ]
+      }
+    }
+  }
+]

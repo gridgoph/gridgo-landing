@@ -4,13 +4,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { createServer } from 'vite'
-import { androidLinks } from './build-shop-links.mjs'
 
 const apple = JSON.parse(readFileSync('public/.well-known/apple-app-site-association', 'utf8'))
 assert.deepEqual(apple.applinks.details, [{ appID: 'G8SXSQ49F8.ph.gridgo.client', paths: ['/s/*'] }])
-assert.deepEqual(androidLinks(), [])
-assert.throws(() => androidLinks('invalid'))
-const [android] = androidLinks(Array(32).fill('AB').join(':'))
+const [android] = JSON.parse(readFileSync('public/.well-known/assetlinks.json', 'utf8'))
+assert.equal(android.target.namespace, 'android_app')
+assert.deepEqual(android.relation, ['delegate_permission/common.handle_all_urls'])
+assert.match(android.target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)
 assert.equal(android.target.package_name, 'ph.gridgo.client')
 assert.equal(android.target.sha256_cert_fingerprints.length, 1)
 assert.deepEqual(android.relation_extensions[android.relation[0]].dynamic_app_link_components,

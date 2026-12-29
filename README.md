@@ -48,8 +48,8 @@ shop prices without signing in or use `/s` to scan a sign or type its code.
 Camera and photo decoding runs locally. Run `npm run test:shop-links` for
 the route contract and install handoff.
 
-Android App Links require the public `CLIENT_PLAY_SIGNING_SHA256` build
-argument. See [the release notes for sign links](ENGINEERING.md#counter-sign-links).
+Android App Links use the public Play signing fingerprint in
+`public/.well-known/assetlinks.json`. See [the release notes for sign links](ENGINEERING.md#counter-sign-links).
 
 ## Shared invites
 

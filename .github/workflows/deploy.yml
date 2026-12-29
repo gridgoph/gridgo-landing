@@ -97,7 +97,6 @@ jobs:
             ${{ steps.meta.outputs.image }}:latest
             ${{ steps.meta.outputs.image }}:${{ github.sha }}
           build-args: |
-            CLIENT_PLAY_SIGNING_SHA256=${{ vars.CLIENT_PLAY_SIGNING_SHA256 }}
             VITE_API_URL=${{ env.VITE_API_URL }}
             VITE_DASHBOARD_URL=${{ env.VITE_DASHBOARD_URL }}
             VITE_GRID_COMMUNITY_URL=${{ vars.GRID_COMMUNITY_URL }}
