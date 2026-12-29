@@ -1,0 +1,113 @@
+.sign {
+  --canvas: #f8f8f8;
+  --surface: #fff;
+  --ink: #1a1a1a;
+  --muted: #686868;
+  --line: #dcdcdc;
+  --yellow: #ffde58;
+  --color-primary: #f7bf00;
+  --open: #226b39;
+  --open-bg: #e3f1e5;
+  background: var(--canvas);
+  color: var(--ink);
+  min-height: 100svh;
+  padding: max(26px, env(safe-area-inset-top)) max(14px, (100% - 30rem) / 2) 0;
+  display: flex;
+  flex-direction: column;
+  font: 400 1rem/1.35 'Figtree Variable', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.dark .sign {
+  --canvas: #000;
+  --surface: #141414;
+  --ink: #f0f0f0;
+  --muted: #aaa;
+  --line: #2e2e2e;
+  --color-primary: #ffde58;
+  --open: #83d987;
+  --open-bg: #14301a;
+}
+.sign-loading { padding: 20vh 1rem; text-align: center; }
+.dark .sign-loading { color: white; }
+.sign button { cursor: pointer; }
+.sign :focus-visible { outline: 3px solid #3380db; outline-offset: 2px; }
+.sign header, .sign header a, .sign header button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.sign header { margin: 0 4px 20px; }
+.sign header a { font-size: 1.25rem; font-weight: 800; margin-right: auto; }
+.sign header a > span { font-size: 1.5rem; letter-spacing: -.025em; font-weight: 900; }
+.sign header > span { font-size: .875rem; color: var(--muted); }
+.sign header button { justify-content: center; width: 44px; margin-right: -10px; }
+.sign h1 { font-size: 1.7rem; font-weight: 850; line-height: 1.1; letter-spacing: -.025em; text-align: center; text-wrap: balance; }
+.sign h1 + p { margin-top: 6px; font-size: .9375rem; text-align: center; }
+.sign-hero, .sign-closed { display: flex; flex-direction: column; align-items: center; }
+.sign-hero { border-radius: 20px; padding: 26px 18px 22px; background: var(--yellow); color: #141414; }
+.sign-hero svg { margin-bottom: 14px; }
+.sign-closed { padding: 6svh 10px 12px; }
+.sign-closed svg { margin-bottom: 16px; }
+.sign-closed h1 { font-size: 2.2rem; }
+.sign-closed p { color: var(--muted); }
+.sign-section { margin-top: 16px; }
+.sign-section h2 { font-size: .875rem; margin: 0 2px 6px; font-weight: 750; }
+.sign-list { border-radius: 20px; border: 1px solid var(--line); background: var(--surface); }
+.sign-list li, .sign-nearest { display: flex; align-items: center; gap: 12px; padding: 8px 15px; min-height: 55px; }
+.sign-list li + li { border-top: 1px solid var(--line); }
+.sign-list svg { flex: none; }
+.sign-list strong { display: block; font-weight: 750; line-height: 1.2; }
+.sign small { display: block; color: var(--muted); font-size: .8125rem; font-weight: 450; }
+.sign-list b { text-align: right; margin-left: auto; font-weight: 800; font-size: 1.0625rem; }
+.sign-list li b { max-width: 45%; flex-shrink: 0; }
+.sign-list li b small { font-size: .6875rem; }
+.sign-nearest { padding: 12px 14px; }
+.sign-nearest span { flex: none; display: grid; place-items: center; width: 40px; height: 40px; font-weight: 850; background: var(--yellow); color: #141414; border-radius: 12px; }
+.sign-nearest b { font-size: .875rem; padding: 5px 10px; background: var(--open-bg); color: var(--open); border-radius: 12px; }
+.sign footer {
+  position: sticky;
+  bottom: 0;
+  margin: auto -14px 0;
+  background: var(--surface);
+  padding: 12px 14px max(22px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.sign footer small { margin-top: 10px; }
+/* A long price list can put the manual-entry link beneath the sticky action.
+   Let the next action follow it in flow while that link has keyboard focus. */
+.sign > .sign-text:focus-visible ~ footer { position: static; }
+.sign-action, .sign-text, .sign-options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  font-size: 1.0625rem;
+  text-align: center;
+  background: var(--yellow);
+  color: #141414;
+  border-radius: 18px;
+  font-weight: 800;
+  padding: 8px;
+}
+.sign-text { background: none; text-decoration: underline; color: inherit; font-weight: 600; font-size: .875rem; text-underline-offset: 3px; }
+.sign-camera { position: relative; display: grid; justify-items: center; align-items: end; margin-top: 16px; height: clamp(200px,35svh,380px); background: #1c1c1c; border-radius: 20px; overflow: hidden; }
+.sign-camera svg { position: absolute; top: 38%; transform: translateY(-50%); color: var(--yellow); }
+.sign-camera video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.sign-camera button { position: relative; margin: 14px; width: auto; padding-inline: 24px; }
+.sign-options { display: flex; gap: 10px; margin: 12px 0 22px; }
+.sign-options button, .sign form input { font-size: .9375rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.sign form { display: grid; gap: 8px; }
+.sign form label { font-size: 1.25rem; font-weight: 800; }
+.sign form p { font-size: .875rem; color: var(--muted); }
+.sign form input { width: 100%; padding: 12px; font-size: 1rem; }
+.sign > p + button { margin-top: 20px; }
+@media (min-width: 520px) {
+  .sign { padding-top: 5svh; padding-bottom: 3svh; }
+  .sign footer { border: 0; background: var(--canvas); }
+}
+@media (max-height: 540px) {
+  .sign footer { position: static; }
+}

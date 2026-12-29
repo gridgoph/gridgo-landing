@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "G8SXSQ49F8.ph.gridgo.client",
+        "paths": ["/s/*"]
+      }
+    ]
+  }
+}

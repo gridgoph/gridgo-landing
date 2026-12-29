@@ -14,6 +14,8 @@ export const DownloadRoute = lazy(() =>
   import('./DownloadPage').then((m) => ({ default: m.DownloadPage })),
 )
 
+export const ShopRoute = lazy(() => import('./shop/ShopPage'))
+
 export const InviteRoute = lazy(() =>
   import('./InvitePage').then((m) => ({ default: m.InvitePage })),
 )

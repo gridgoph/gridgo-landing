@@ -52,7 +52,7 @@ function CookieBanner() {
   const headingId = useId();
   // A fixed banner would hide the store links and code on a small phone.
   const { pathname } = useLocation();
-  const position = /^\/invite\/?$/i.test(pathname)
+  const position = /^\/(invite|s(\/[^/]+)?)\/?$/i.test(pathname)
     ? 'mx-auto my-4 w-[min(30rem,calc(100vw-1.5rem))]'
     : 'fixed inset-x-3 bottom-3 z-[70] sm:inset-x-auto sm:left-6 sm:bottom-6 sm:w-[min(30rem,calc(100vw-3rem))]';
 
