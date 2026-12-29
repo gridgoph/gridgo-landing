@@ -30,6 +30,7 @@ export function Scanner({ unknown }: { unknown: boolean }) {
   const photo = useRef<HTMLInputElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [source, setSource] = useState<'camera' | File | null>(null)
+  const [invalidCode, setInvalidCode] = useState(false)
   const [message, setMessage] = useState(unknown ? 'Shop code not found. Scan again or type the code.' : '')
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export function Scanner({ unknown }: { unknown: boolean }) {
     const code = shopCode(input.current!.value)
     if (code) navigate('/s/' + code)
     else {
-      setMessage('Enter two letters and four digits, like XX-0000.')
+      setInvalidCode(true)
       input.current?.focus()
     }
   }
@@ -134,8 +135,11 @@ export function Scanner({ unknown }: { unknown: boolean }) {
       </div>
       <form onSubmit={submit}>
         <label htmlFor="shop-code">Shop code</label>
-        <p>It’s under the QR on the counter sign.</p>
+        <p id="code-hint" aria-live="polite">
+          {invalidCode ? 'Enter two letters and four digits, like XX-0000.' : 'It’s under the QR on the counter sign.'}
+        </p>
         <input id="shop-code" ref={input} placeholder="XX-0000" autoComplete="off" autoCapitalize="characters"
+          aria-invalid={invalidCode} aria-describedby="code-hint" onChange={() => setInvalidCode(false)}
           spellCheck="false" onFocus={() => setSource(null)} />
         <button className="sign-action">Open the shop</button>
       </form>

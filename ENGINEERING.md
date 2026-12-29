@@ -41,8 +41,9 @@ retention rule changes, update the page and both dates in
 Only `/s` and `/s/:code` load the sign page. The build copies the SPA shell
 without the remote marketing font to `shop.html`. nginx serves that shell
 with no referrer and no caching. The sign font is bundled locally and the QR
-decoder loads on demand. Leaving the sign for Home or early access loads the
-normal document. Keep the ordinary landing page independent of sign links.
+decoder loads on demand. Home loads the normal document. Early access uses
+the router to scroll to the form after the download page has loaded. Manual
+entry errors are announced beside the code. Keep ordinary pages independent of sign links.
 
 The anonymous endpoint in [the shop code contract](https://github.com/gridgoph/gridgo-api/blob/dev/docs/SHOP_CODES_API.md)
 returns the public switch decision. A new sign or decoded QR uses POST once.
