@@ -11,7 +11,7 @@ The newest request decides how a feature works. This file, the guides, comments 
 ## Project boundaries
 
 - The Vite site is static behind nginx. Routes are defined in `src/AppRoutes.tsx`. Tickets, reports and restricted desk access call gridgo-api. Keep secrets out of browser configuration.
-- Public pages exclude commission, shop payout splits, peso figures, localhost and legacy hosts. Download actions lead to `/download`. Rendered markup reads `VITE_DASHBOARD_URL` and `VITE_API_URL` at build time so Vite inlines them.
+- Public pages exclude commission, shop payout splits, hard-coded peso figures, localhost and legacy hosts. Only enabled counter signs show client prices from the API. Standard download actions lead to `/download`. Sign and invite links preserve the Google Play install referrer. Rendered markup reads `VITE_DASHBOARD_URL` and `VITE_API_URL` at build time so Vite inlines them.
 - Theme state lives in `src/utils/useTheme.ts` and uses semantic colors. Keep privacy and deletion pages readable without JavaScript and consistent after hydration. Reflect actual data collection and retention in the legal content and dates.
 
 ## Acceptance criteria

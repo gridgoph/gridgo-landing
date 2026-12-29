@@ -36,6 +36,33 @@ the API and app code; when an app starts collecting something new or a
 retention rule changes, update the page and both dates in
 `src/legal/legalPages.ts`.
 
+## Counter sign links
+
+Only `/s` and `/s/:code` load the sign page. The build copies the SPA shell
+without the remote marketing font to `shop.html`. nginx serves that shell
+with no referrer and no caching. The sign font is bundled locally and the QR
+decoder loads on demand. Leaving the sign for Home or early access loads the
+normal document. Keep the ordinary landing page independent of sign links.
+
+The anonymous endpoint in [the shop code contract](https://github.com/gridgoph/gridgo-api/blob/dev/docs/SHOP_CODES_API.md)
+returns the public switch decision. A new sign or decoded QR uses POST once.
+Manual entry, history, refresh and retries use GET. An invalid segment gets
+a read-only lookup of `invalid`, which the API rejects after the switch check.
+Only `shop_code_not_found` opens the scanner. A generic 404 goes Home.
+The page only displays client prices from that response. Never derive a
+shop link from an alternative's supplier ID.
+
+The Google Play install referrer is `shop=XX-0000`. The client reads it on
+first launch. iPhone early access still requires scanning again. The app
+must also declare the approved host and restrict Android intents to `/s/`.
+The Apple association uses the client team and bundle IDs. For Android,
+set the public repository variable `CLIENT_PLAY_SIGNING_SHA256` to the
+colon-separated SHA-256 **app signing** certificate fingerprint from Play
+Console. Do not use the upload or debug certificate. CI forwards this value
+as a Docker build argument. An unset value produces an empty association
+list. Check both JSON files under `/.well-known/` on the approved HTTPS
+host without redirects before testing installed builds.
+
 ## Sharp edges found the hard way
 
 - **Every section with a horizontal entrance animation must clip.** The cards

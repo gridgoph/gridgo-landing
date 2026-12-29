@@ -97,6 +97,7 @@ jobs:
             ${{ steps.meta.outputs.image }}:latest
             ${{ steps.meta.outputs.image }}:${{ github.sha }}
           build-args: |
+            CLIENT_PLAY_SIGNING_SHA256=${{ vars.CLIENT_PLAY_SIGNING_SHA256 }}
             VITE_API_URL=${{ env.VITE_API_URL }}
             VITE_DASHBOARD_URL=${{ env.VITE_DASHBOARD_URL }}
             VITE_GRID_COMMUNITY_URL=${{ vars.GRID_COMMUNITY_URL }}
@@ -159,7 +160,7 @@ jobs:
 
           # Every route must resolve through the SPA fallback, including a deep
           # link that only react-router knows about.
-          for route in / /support /download /download?x=1 /tutorials /walkthroughs /desk /privacy /delete-account /terms; do
+          for route in / /s /s/XX-0000 /.well-known/apple-app-site-association /.well-known/assetlinks.json /support /download /download?x=1 /tutorials /walkthroughs /desk /privacy /delete-account /terms; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:39300${route}")
             test "$code" = "200" || { echo "::error::route ${route} returned ${code}"; exit 1; }
           done

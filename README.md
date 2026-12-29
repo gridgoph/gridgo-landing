@@ -31,7 +31,7 @@ as an honest "not published yet" state rather than a dead link.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `VITE_API_URL` | `https://gridgo-api.talasora.com` | API origin for `/support` and `/desk` (no trailing `/api`) |
+| `VITE_API_URL` | `https://gridgo-api.talasora.com` | API origin for shop codes, `/support` and `/desk` (no trailing `/api`) |
 | `VITE_DASHBOARD_URL` | `https://gridgo-dash.talasora.com` | Partner dashboard link |
 | `VITE_GRID_COMMUNITY_URL` | *(none)* | Community CTA target; the CTA is not rendered while unset |
 | `VITE_CLERK_PUBLISHABLE_KEY` | *(none)* | GRIDGO's Clerk publishable key (the dashboard's instance) for `/desk` sign-in; the desk shows "not configured" while unset. CI takes it from the `CLERK_PUBLISHABLE_KEY` repository variable and refuses to publish without it |
@@ -39,6 +39,17 @@ as an honest "not published yet" state rather than a dead link.
 `/download` serves the mobile apps.
 
 The production values live in `.github/workflows/deploy.yml`.
+
+## Counter signs
+
+The permanent link is `https://gridgo.talasora.com/s/XX-0000`. The public API
+decides whether sign pages are available. When enabled, visitors can read
+shop prices without signing in or use `/s` to scan a sign or type its code.
+Camera and photo decoding runs locally. Run `npm run test:shop-links` for
+the route contract and install handoff.
+
+Android App Links require the public `CLIENT_PLAY_SIGNING_SHA256` build
+argument. See [the release notes for sign links](ENGINEERING.md#counter-sign-links).
 
 ## Shared invites
 

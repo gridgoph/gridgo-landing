@@ -329,6 +329,7 @@ const sections: LegalSection[] = [
             <p>The apps check GitHub for updates, and load map and text-reading code from unpkg and jsDelivr. These see your IP address, like any website you visit, but no account details.</p>
           </Fact>
           <Fact label="This website">
+            <p>When you open a shop sign, GRIDGO counts the scan for that shop. The scanner reads camera images and photos on your device. Only the shop code is sent to GRIDGO. The Google Play link includes that code so the app can open the same shop after installation.</p>
             <p>When you tap the download button on a shared invite page, we add the invite code to the Google Play link on Android or copy it to your clipboard on iPhone or iPad so the app can credit the person who invited you.</p>
             <p>Loads fonts from Google Fonts. The How it Works videos are on YouTube: their thumbnails load from YouTube’s servers, and the video itself only when you press play.</p>
           </Fact>
