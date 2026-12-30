@@ -1,8 +1,7 @@
 /**
  * Guards the things that must never reach a public page.
  *
- * Scope is deliberately narrow. The marketing copy on this site is the
- * captain's, and it is ported as written — this check does not police it.
+ * Scope is deliberately narrow: this check does not police marketing copy.
  * What it does police is commercially sensitive detail and stale endpoints
  * from the legacy codebase, neither of which belongs on gridgo.talasora.com.
  */
@@ -53,10 +52,10 @@ forbid(
   'No peso figures — GRIDGO has published no prices or delivery-fee bands.',
 );
 
-// ── Legacy hosts and endpoints ────────────────────────────────────────────
+// ── Legacy hosts and endpoints (public pages only: src/ and index.html) ───
 forbid(/192\.168\.\d+\.\d+/, 'No LAN addresses from the legacy codebase.');
 forbid(/localhost:\d+/, 'No localhost URLs in shipped source.');
-forbid(/printing_app/, 'No references to the legacy printing_app repository.');
+forbid(/printing_app/, 'No references to the legacy printing_app repository in public pages.');
 
 // ── Things that must be present ───────────────────────────────────────────
 assert(

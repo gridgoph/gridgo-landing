@@ -9,8 +9,8 @@ Download actions lead to `/download`. The install details and routing are covere
 **`VITE_API_URL` is the API origin, with no trailing `/api`.** Production is
 `https://gridgo-api.talasora.com`. The live API serves `/support-tickets` (and
 `/api/support-tickets`). Dev may use `VITE_API_URL=/api` with the Vite proxy
-to `:8787`, which must not strip `/api`. Support form fields stay white in
-dark mode so typed text is readable. `/desk` is the operator desk; it is not
+to `:8787`, which must not strip `/api`. Support form fields use a white
+background in dark mode so typed text is readable. `/desk` is the operator desk; it is not
 linked from the public nav. It signs in with Clerk (the dashboard's instance,
 `VITE_CLERK_PUBLISHABLE_KEY`, from the `CLERK_PUBLISHABLE_KEY` repo variable in
 CI); gridgo-api decides who may use it via `SUPPORT_DESK_ALLOWED_EMAILS` — the
@@ -35,6 +35,34 @@ the server (no markup branching on the theme). Their text was checked against
 the API and app code; when an app starts collecting something new or a
 retention rule changes, update the page and both dates in
 `src/legal/legalPages.ts`.
+
+## Counter sign links
+
+Only `/s` and `/s/:code` load the sign page. The build copies the SPA shell
+without the remote marketing font to `shop.html`. nginx serves that shell
+with no referrer and no caching. The sign font is bundled locally and the QR
+decoder loads on demand. Home loads the normal document. Early access uses
+the router to scroll to the form after the download page has loaded. Manual
+entry errors are announced beside the code. Keep ordinary pages independent of sign links.
+
+The anonymous endpoint in [the shop code contract](https://github.com/gridgoph/gridgo-api/blob/dev/docs/SHOP_CODES_API.md)
+returns the public switch decision. A new sign or decoded QR uses POST once.
+Manual entry, history, refresh and retries use GET. An invalid segment gets
+a read-only lookup of `invalid`, which the API rejects after the switch check.
+Only `shop_code_not_found` opens the scanner. A generic 404 goes Home.
+The page only displays client prices from that response. Never derive a
+shop link from an alternative's supplier ID.
+
+The Google Play install referrer is `shop=XX-0000`. The client reads it on
+first launch. iPhone early access still requires scanning again. The app
+must also declare the approved host and restrict Android intents to `/s/`.
+The Apple association uses the client team and bundle IDs. Android
+uses the public app signing certificate fingerprint from two Play-generated
+builds (1320 and 1325), recorded in `public/.well-known/assetlinks.json`.
+When rotating that certificate, verify it against the generated APKs and
+keep support for installed versions. Exclude upload and debug certificates.
+Check both JSON files under `/.well-known/` on the approved HTTPS
+host without redirects before testing installed builds.
 
 ## Sharp edges found the hard way
 
@@ -68,8 +96,7 @@ retention rule changes, update the page and both dates in
 - **The landing's third-party origins** are Google Fonts and the How it Works
   YouTube walkthroughs; `/privacy` names them, so change it if you add one.
 - **The hero assets are heavy** — the two route-animation GIFs are ~40 MB
-  together, which is most of the 73 MB image. They are the captain's artwork;
-  preserve the original media unless a change to those assets is requested.
+  together, which is most of the 73 MB image.
 
 ## Deploying
 

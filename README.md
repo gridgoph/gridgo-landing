@@ -10,12 +10,8 @@ Related surfaces: the dashboard is **gridgo-dash.talasora.com**, the API is
 
 ## Stack
 
-Vite · React 19 · TypeScript · Tailwind v4 · framer-motion · react-three-fiber /
-drei / three · react-router-dom.
-
-Ported from the captain's page on the `GRIDGOv3` branch of
-`printing_app` (`apps/Landing-page`), keeping the design, the light/dark theme,
-the 3D layer and the motion work intact.
+Vite · React 19 · TypeScript · Tailwind v4 · framer-motion · three ·
+react-router-dom.
 
 ## Running it
 
@@ -35,15 +31,25 @@ as an honest "not published yet" state rather than a dead link.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `VITE_API_URL` | `https://gridgo-api.talasora.com` | API origin for `/support` and `/desk` (no trailing `/api`) |
+| `VITE_API_URL` | `https://gridgo-api.talasora.com` | API origin for shop codes, `/support` and `/desk` (no trailing `/api`) |
 | `VITE_DASHBOARD_URL` | `https://gridgo-dash.talasora.com` | Partner dashboard link |
 | `VITE_GRID_COMMUNITY_URL` | *(none)* | Community CTA target; the CTA is not rendered while unset |
 | `VITE_CLERK_PUBLISHABLE_KEY` | *(none)* | GRIDGO's Clerk publishable key (the dashboard's instance) for `/desk` sign-in; the desk shows "not configured" while unset. CI takes it from the `CLERK_PUBLISHABLE_KEY` repository variable and refuses to publish without it |
 
-There is no mobile-web build and no configuration for one — the apps are the
-mobile experience, and `/download` is how people get them.
+`/download` serves the mobile apps.
 
 The production values live in `.github/workflows/deploy.yml`.
+
+## Counter signs
+
+The permanent link is `https://gridgo.talasora.com/s/XX-0000`. The public API
+decides whether sign pages are available. When enabled, visitors can read
+shop prices without signing in or use `/s` to scan a sign or type its code.
+Camera and photo decoding runs locally. Run `npm run test:shop-links` for
+the route contract and install handoff.
+
+Android App Links use the public Play signing fingerprint in
+`public/.well-known/assetlinks.json`. See [the release notes for sign links](ENGINEERING.md#counter-sign-links).
 
 ## Shared invites
 
@@ -75,7 +81,7 @@ uploads `<slug>.apk` and a `<slug>.json` sidecar:
 ```
 
 No APKs are built or committed here. An app with no sidecar shows as "not
-available yet" — never a broken link or a zero-byte download.
+available yet" rather than a broken link or a zero-byte download.
 
 To exercise it locally, put a fixture `.apk` + `.json` in a directory and mount
 it (see below).
@@ -143,5 +149,5 @@ last good commit.
 
 ## Agent notes
 
-`AGENTS.md` carries the sharp edges — read it before changing the 3D hero, the
-Dockerfile, or anything the page claims.
+`AGENTS.md` and `ENGINEERING.md` describe the repository boundaries and
+technical notes.
