@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'framer-motion';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { WordmarkGo } from './BrandMarks';
 
 /**
  * Pitch opener, once per browsing session.
@@ -510,7 +511,7 @@ function OpenerPlay({
               aria-hidden="true"
             >
               <p className="mr-[-0.06em] text-[clamp(2.6rem,12vw,9rem)] font-bold leading-none tracking-[0.06em] md:mr-[-0.125em] md:tracking-[0.125em]">
-                GRID<span className="text-[rgba(0,0,1,0.5)]">GO</span>
+                GRID<WordmarkGo on="yellow" />
               </p>
               <motion.p
                 className="mt-[2.2rem] hidden pl-[0.28em] text-center text-[clamp(0.85rem,1.6vw,1.15rem)] font-bold tracking-[0.28em] text-[rgba(0,0,1,0.55)] md:block"

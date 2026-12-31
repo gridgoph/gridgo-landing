@@ -12,12 +12,13 @@ import { OpenerStage } from './components/OpenerIntro';
 import { FooterLegalLinks } from './legal/FooterLegalLinks';
 import { openCookieSettings } from './consent/cookieChoice';
 import { EARLY_ACCESS_NOTE, SHOP_EARLY_ACCESS_PATH } from './earlyAccess/logic';
-import { AppleMark, GooglePlayMark, GridgoLogo } from './components/BrandMarks';
+import { AppleMark, GooglePlayMark, GridgoLogo, WordmarkGo } from './components/BrandMarks';
 import { REDUCED_MOTION, useMediaQuery } from './utils/useMediaQuery';
 import { BetaPhone, BetaPhoneStill, HeroPhone, PhoneJourney } from './components/phone3d/PhoneJourney';
 import { prepareTheme } from './components/captures';
 import { heroMoving } from './components/heroMotion';
 import { usePageVisible } from './utils/usePageVisible';
+import { watchOverlap } from './utils/watchOverlap';
 
 const NAV_LINKS = [
   { href: '#features', id: 'features', label: 'Features' },
@@ -31,6 +32,8 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const [overYellow, setOverYellow] = useState(false);
+  const [mostlyYellow, setMostlyYellow] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -55,6 +58,24 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
     return () => observer.disconnect();
   }, []);
 
+  // The bar floats over the page. GO needs its dark edge while any part of it is over the yellow section.
+  // GRID and the dots have no edge, so they turn dark once the yellow reaches the middle of the letters.
+  const go = useRef<HTMLSpanElement>(null);
+  const measureGo = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const section = document.getElementById('features');
+    if (!go.current || !section) return;
+    const watch = watchOverlap(go.current, section, (over, middle) => {
+      setOverYellow(over);
+      setMostlyYellow(middle);
+    });
+    measureGo.current = watch.measure;
+    return () => {
+      measureGo.current = null;
+      watch.stop();
+    };
+  }, []);
+
   const linkClass = (id: string) =>
     `transition-colors hover:text-[var(--color-primary)] ${active === id ? 'text-[var(--color-primary)]' : ''}`;
 
@@ -64,13 +85,15 @@ function Navbar({ isDarkMode, toggleDarkMode, revealed, onLogo }: { isDarkMode: 
         initial={false}
         animate={revealed ? { y: 0, opacity: 1, filter: 'blur(0px)' } : { y: -24, opacity: 0, filter: 'blur(8px)' }}
         transition={{ duration: 0.8, ease: "easeOut" }}
+        // onUpdate runs before the new position is drawn, so measure on the next frame.
+        onUpdate={() => requestAnimationFrame(() => measureGo.current?.())}
         style={{ pointerEvents: revealed ? 'auto' : 'none' }}
         inert={!revealed}
         className="fixed top-0 left-0 right-0 z-[60] px-8 py-4 flex items-center justify-between"
       >
         {/* Logo */}
         <a href="#hero" onClick={onLogo} className="flex items-center gap-3 cursor-pointer px-5 py-2.5 rounded-full border border-black/10 dark:border-white/10 bg-transparent backdrop-blur-md text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition duration-500">
-          <GridgoLogo />
+          <GridgoLogo goRef={go} on={overYellow && !isOpen ? 'yellow' : undefined} ink={mostlyYellow && !isOpen} />
         </a>
 
         {/* Center Nav */}
@@ -184,7 +207,7 @@ function HeroSection({ isDarkMode, revealed, playing, onPlayingChange }: { isDar
               <div className="h-2.5 w-2.5 rounded-full bg-black dark:bg-white"></div>
               <div className="h-2.5 w-2.5 rounded-full bg-gray-400"></div>
             </div>
-            <span className="mt-1 text-3xl font-black uppercase tracking-widest sm:text-4xl">GRID<span className="text-[var(--color-primary)]">GO</span></span>
+            <span className="mt-1 text-3xl font-black uppercase tracking-widest sm:text-4xl">GRID<WordmarkGo /></span>
             <p className="mt-1.5 max-w-full text-[10px] font-semibold uppercase leading-relaxed tracking-[0.16em] text-gray-800 dark:text-gray-200 sm:text-[11px] sm:tracking-[0.22em] md:text-sm md:tracking-[0.3em]">
               Mapping the future of printing.
             </p>
@@ -751,7 +774,7 @@ function FooterSection() {
               <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
             </div>
             <span className="text-3xl font-black tracking-widest uppercase text-white">
-              GRID<span className="text-[var(--color-primary)]">GO</span>
+              GRID<WordmarkGo on="dark" />
             </span>
           </a>
 

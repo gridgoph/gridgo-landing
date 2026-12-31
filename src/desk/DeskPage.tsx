@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ClerkProvider, SignIn, useAuth, useClerk } from '@clerk/react';
 import { useSearchParams } from 'react-router-dom';
+import { WordmarkGo } from '../components/BrandMarks';
 import { Mark } from './Mark';
 import { EarlyAccessDesk } from './EarlyAccessDesk';
 import {
@@ -130,7 +131,7 @@ function LoginScreen() {
         <div className="flex items-center gap-3 mb-10">
           <Mark size={22} />
           <div>
-            <p className="text-xl font-extrabold tracking-[0.28em]">GRIDGO</p>
+            <p className="text-xl font-extrabold tracking-[0.28em]">GRID<WordmarkGo on="dark" /></p>
             <p className="text-[11px] uppercase tracking-[0.28em] text-[#8a8a8a]">Ticketing desk</p>
           </div>
         </div>
@@ -177,7 +178,7 @@ function Desk({ username, onSignOut }: { username: string; onSignOut: () => void
         <div className="flex items-center gap-3">
           <Mark size={18} />
           <div>
-            <p className="font-extrabold tracking-[0.22em] text-sm">GRIDGO</p>
+            <p className="font-extrabold tracking-[0.22em] text-sm">GRID<WordmarkGo on="dark" /></p>
             <p className="text-[10px] uppercase tracking-[0.28em] text-[#8a8a8a]">Support desk</p>
           </div>
         </div>

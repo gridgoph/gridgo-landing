@@ -93,6 +93,17 @@ host without redirects before testing installed builds.
   it again, clear `gridgo-opener-played`. Anything that means "go to the hero"
   while it is up (logo, back-to-top) must call the skip that `App` gets through
   `onSkipReady`, because scrolling to 0 lands back on the yellow field.
+- **GO in the wordmark is `WordmarkGo`** (`src/components/BrandMarks.tsx`): yellow
+  letters with nothing behind them, `#f7bf00` on light and `#ffde58` on dark. It is
+  separate from `--app-primary`. Pass `on="dark"` on a surface that is always dark
+  (footer, desk) and `on="yellow"` on the brand yellow, where a dark edge keeps the
+  letters readable. The edge is a text shadow, so it takes no space and older
+  browsers keep it behind the letters. The home bar switches to it while any part
+  of its GO is over the yellow Features section. GRID and the dots (`ink` on
+  `GridgoLogo`) have no edge, so they turn dark in both themes only once the yellow
+  reaches the middle of the letters; the lit dot stays yellow with a dark ring. The
+  open menu keeps the ordinary colours. `src/utils/watchOverlap.ts`
+  measures the two elements, so do not replace it with a share of the window height.
 - **The landing's third-party origins** are Google Fonts and the How it Works
   YouTube walkthroughs; `/privacy` names them, so change it if you add one.
 - **The hero assets are heavy** — the two route-animation GIFs are ~40 MB

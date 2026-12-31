@@ -20,6 +20,36 @@
   --font-heading: "Evolve Sans", sans-serif;
 }
 
+/* The GO of the wordmark: coloured letters on whatever is behind them. These are
+   brand colours, apart from --app-primary, which is darker in light mode. */
+.wordmark-go {
+  background: transparent;
+  color: #f7bf00;
+}
+
+.dark .wordmark-go,
+.wordmark-go-on-dark {
+  color: #ffde58;
+}
+
+/* Yellow on yellow needs a dark edge. Shadows always paint behind the letters and
+   take no space. A text stroke covers them in browsers that apply paint-order
+   to SVG only, and @supports cannot tell those apart. */
+.wordmark-go.wordmark-go-on-yellow {
+  --edge: max(1px, 0.0225em);
+  --slant: calc(var(--edge) * 0.7071);
+  color: #f7bf00;
+  text-shadow:
+    var(--edge) 0 #000001,
+    var(--slant) var(--slant) #000001,
+    0 var(--edge) #000001,
+    calc(var(--slant) * -1) var(--slant) #000001,
+    calc(var(--edge) * -1) 0 #000001,
+    calc(var(--slant) * -1) calc(var(--slant) * -1) #000001,
+    0 calc(var(--edge) * -1) #000001,
+    var(--slant) calc(var(--slant) * -1) #000001;
+}
+
 html {
   scroll-behavior: smooth;
 }
