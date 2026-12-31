@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 /**
  * The Apple, Android and Google Play marks, drawn in currentColor so they follow
  * the text colour in light and dark. Paths are the official glyphs from Simple
@@ -44,23 +46,40 @@ export function GooglePlayMark({ className }: MarkProps) {
   return <Mark className={className} d={GOOGLE_PLAY} />;
 }
 
-/** The home navigation lockup. The surrounding link decides where it goes. */
-export function GridgoLogo() {
+/**
+ * The GO of the GRIDGO wordmark. Yellow letters with nothing behind them, in the
+ * shade for the surface they sit on. `on` names a surface that keeps its colour in
+ * both themes; without it the letters follow the page. On yellow they get a dark edge.
+ */
+export function WordmarkGo({ on, ref }: { on?: 'dark' | 'yellow'; ref?: Ref<HTMLSpanElement> }) {
+  return <span ref={ref} className={on ? `wordmark-go wordmark-go-on-${on}` : 'wordmark-go'}>GO</span>;
+}
+
+/**
+ * The home navigation lockup. The surrounding link decides where it goes.
+ * `ink` is for the brand yellow: GRID and the dots turn dark in both themes, and
+ * the lit dot stays yellow with a dark edge. It is separate from `on`, because
+ * GO reads on either surface with its edge and dark GRID does not.
+ */
+export function GridgoLogo({ on, ink = false, goRef }: { on?: 'yellow'; ink?: boolean; goRef?: Ref<HTMLSpanElement> }) {
+  const solid = `w-1.5 h-1.5 ${ink ? 'bg-black' : 'bg-black dark:bg-white'} rounded-full`;
+  const lit = `w-1.5 h-1.5 ${ink ? 'bg-[#f7bf00] shadow-[0_0_0_1px_#000001]' : 'bg-[var(--color-primary)]'} rounded-full`;
+  const muted = `w-1.5 h-1.5 ${ink ? 'bg-gray-600' : 'bg-gray-400'} rounded-full`;
   return (
     <>
       <div aria-hidden="true" className="grid grid-cols-3 gap-1 shrink-0">
-        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-[var(--color-primary)] rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-black dark:bg-white rounded-full"></div>
-        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+        <div className={solid}></div>
+        <div className={solid}></div>
+        <div className={lit}></div>
+        <div className={solid}></div>
+        <div className={solid}></div>
+        <div className={muted}></div>
+        <div className={solid}></div>
+        <div className={solid}></div>
+        <div className={muted}></div>
       </div>
-      <span className="text-xl font-bold tracking-widest uppercase">
-        GRID<span className="text-[var(--color-primary)]">GO</span>
+      <span className={`text-xl font-bold tracking-widest uppercase${ink ? ' text-black' : ''}`}>
+        GRID<WordmarkGo on={on} ref={goRef} />
       </span>
     </>
   );
